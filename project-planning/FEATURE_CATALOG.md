@@ -724,3 +724,6 @@ here does not mean every capability has been delivered.
 - Evidence validation and vendor quality scorecards
 - Three-way vendor invoice matching
 - Multi-region property-management portfolio dashboards
+
+### Job-complete notifications
+Yard owners and assigned crews can see newly completed visits on Home. Opt-in Web Push directs the user to the authenticated workspace. [Workflow and delivery semantics](../docs/job-complete-notifications.md)

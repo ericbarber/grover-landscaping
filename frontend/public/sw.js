@@ -64,3 +64,16 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+self.addEventListener('push', event => {
+  event.waitUntil(self.registration.showNotification('Grover visit update', {
+    body: 'Open Grover to check completed visits.',
+    icon: '/app-icon-192.png',
+    tag: 'grover-visit-alerts',
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/app'));
+});

@@ -2,6 +2,10 @@
 
 This file tracks what has been delivered, what is actively being built, what is planned next, and what is intentionally backlogged. Keep this file focused on product delivery status, not detailed design notes.
 
+## December 3 feature delivery
+
+The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's first feature adds [job-complete notifications](docs/job-complete-notifications.md) on Home, with optional private phone alerts. Real handset receipt remains a pilot check.
+
 ## Current Execution Snapshot
 
 The authoritative active queue is

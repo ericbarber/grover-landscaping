@@ -5,6 +5,12 @@ three questions: what is active, what can start next, and what evidence closes
 each phase. [`../PLAN.md`](../PLAN.md) remains the detailed delivery-status
 record; [`ROADMAP.md`](ROADMAP.md) remains the long-range product strategy.
 
+## December 3 customer delivery
+
+The customer selected commit `119dfb1a87429eea4d6d6941efe283831da5d8a2` as the application and design baseline. The first additional feature is [job-complete notifications](../docs/job-complete-notifications.md) for yard owners and assigned crews. The [design brief](../docs/job-complete-design.md) records the selected experience. Review notification scope, retries and actual phone receipt separately. Existing participant and hosting work continues in its original lanes.
+
+Future factory requests include task-linked before/after photos and missed captures, owner-requested tasks, provider invoicing and payment/past-due alerts, and company onboarding. Prior replay patches are reference implementations. Each request starts from the approved delivery line and keeps its own acceptance evidence.
+
 ## Delivery objective
 
 Reach a protected, observable pilot without slowing routine development. Keep

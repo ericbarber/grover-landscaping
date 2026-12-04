@@ -1,3 +1,4 @@
+mod phone_push;
 use axum::{
     extract::{Extension, Path, Query, State},
     http::{
@@ -666,6 +667,9 @@ async fn app_from_env() -> Result<Router, DynError> {
     };
     let public_auth_config = auth.public_config();
     let cors = cors_layer(production)?;
+    if let Some(pool) = jobs.pool() {
+        phone_push::start(pool);
+    }
     let frontend_dist = PathBuf::from(
         std::env::var("FRONTEND_DIST_DIR").unwrap_or_else(|_| "../frontend/dist".to_string()),
     );
@@ -754,6 +758,9 @@ fn app_with_runtime(
     let frontend_service = ServeDir::new(frontend_dist);
 
     let mut router = Router::new()
+        .route("/me/completed-visits",get(completed_visit_notices))
+        .route("/me/phone-push",get(phone_push::config).post(phone_push::subscribe).delete(phone_push::unsubscribe))
+        .route("/me/phone-push/test",post(phone_push::test_push))
         .route("/health", get(move || health(persistence)))
         .route("/health/live", get(move || health(persistence)))
         .route(
@@ -10511,6 +10518,18 @@ async fn start_job(
         }),
     )
         .into_response()
+}
+
+async fn completed_visit_notices(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthPrincipal>,
+) -> Result<impl IntoResponse, StatusCode> {
+    let pool = state.jobs.pool().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let rows = sqlx::query_as::<_,(String,String,String)>(
+        r#"SELECT event_key,property,to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM job_completion_feed WHERE actor=$1 ORDER BY occurred_at DESC,event_key LIMIT 100"#
+    ).bind(principal.subject).fetch_all(&pool).await.map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?;
+    let notices=rows.into_iter().map(|(id,property,completed_at)|serde_json::json!({ "id":id,"property":property,"completed_at":completed_at })).collect::<Vec<_>>();
+    Ok(([("cache-control", "private, no-store")], Json(notices)))
 }
 
 async fn complete_job(

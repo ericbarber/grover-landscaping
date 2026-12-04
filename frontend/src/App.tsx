@@ -1,3 +1,4 @@
+import { CompletedVisitAlerts } from './components/CompletedVisitAlerts';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isApiErrorCode } from './api/apiError';
 import {
@@ -1839,6 +1840,7 @@ export function App() {
               routeOverview={fieldRouteOverview.overview}
               signedInName={auth.displayName || 'Signed-in user'}
             />
+            {mobileView === 'home' && auth.userId && workspaceRoles.some(role => ['PropertyOwner','CrewLead','CrewMember'].includes(role)) && <CompletedVisitAlerts key={auth.userId} />}
           </div>
           <div className={`${workspaceSurfaces.fieldOperations && mobileView === 'route' ? 'block' : 'hidden'} scroll-mt-16`} id="today-route">
             <DayPlanPanel

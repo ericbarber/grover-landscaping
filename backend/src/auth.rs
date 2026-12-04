@@ -499,7 +499,10 @@ fn is_protected_api_path(path: &str) -> bool {
         || path == "/marketing-leads"
         || path.starts_with("/marketing-leads/")
         || path == "/marketing-events"
-        || path == "/me/access"
+        || matches!(
+            path,
+            "/me/access" | "/me/completed-visits" | "/me/phone-push" | "/me/phone-push/test"
+        )
         || path == "/customer-portal/visits"
         || path.starts_with("/customer-portal/visits/")
         || path == "/customer-property-manager-invitations"
@@ -578,7 +581,13 @@ fn is_authorized(principal: &AuthPrincipal, method: &Method, path: &str) -> bool
     if path.starts_with("/organization-invitations/") && path.ends_with("/accept") {
         return *method == Method::POST;
     }
-    if path == "/me/access" {
+    if path == "/me/phone-push" {
+        return matches!(*method, Method::GET | Method::POST | Method::DELETE);
+    }
+    if path == "/me/phone-push/test" {
+        return *method == Method::POST;
+    }
+    if matches!(path, "/me/access" | "/me/completed-visits") {
         return *method == Method::GET;
     }
     if path == "/customer-portal/visits" {
