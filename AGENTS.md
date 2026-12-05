@@ -4,10 +4,14 @@ These instructions apply to the entire Yardfolio repository.
 
 ## Development Workflow
 
-- Use the existing `grover-landscaping` checkout for routine Development
-  Factory work. Keep completed local feature commits on `codex-review-feature`.
-  When a feature needs its own branch, switch branches in this checkout and
-  integrate the accepted work back into the delivery branch.
+- Start each feature from the latest locally accepted `codex-review-feature`
+  commit. Create a short-lived branch with a descriptive name in the existing
+  `grover-landscaping` checkout.
+- Develop and commit on the feature branch. Run the relevant project checks and
+  verify the feature's acceptance criteria before integrating it into review.
+- Fast-forward `codex-review-feature` to the verified feature commit when
+  possible. If review has advanced independently, merge it into the feature
+  branch first, resolve any conflicts, and verify the combined result.
 - Keep the tag `grover-approved-2026-12-03` at `119dfb1a` as the design and
   application baseline. Project intake and review evidence may live beside the
   repository; application source and its history belong in this repository.
