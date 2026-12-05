@@ -4,6 +4,15 @@ These instructions apply to the entire Yardfolio repository.
 
 ## Development Workflow
 
+- Use the existing `grover-landscaping` checkout for routine Development
+  Factory work. Keep completed local feature commits on `codex-review-feature`.
+  When a feature needs its own branch, switch branches in this checkout and
+  integrate the accepted work back into the delivery branch.
+- Keep the tag `grover-approved-2026-12-03` at `119dfb1a` as the design and
+  application baseline. Project intake and review evidence may live beside the
+  repository; application source and its history belong in this repository.
+
+
 - Continue work in coherent, reviewable feature slices.
 - After completing and committing one planned slice or phase, immediately begin
   the next safe in-scope roadmap item instead of stopping only to report status.
