@@ -10,7 +10,8 @@ terraform {
 }
 
 provider "aws" {
-  region = var.aws_region
+  region              = var.aws_region
+  allowed_account_ids = var.dev_account_id == null ? null : [var.dev_account_id]
 }
 
 module "cognito" {
@@ -18,8 +19,8 @@ module "cognito" {
 
   application_name    = "yardfolio"
   environment         = "dev"
-  callback_urls       = ["http://localhost:5173/auth/callback"]
-  logout_urls         = ["http://localhost:5173/"]
+  callback_urls       = ["${var.app_origin}/auth/callback"]
+  logout_urls         = ["${var.app_origin}/"]
   mfa_configuration   = "OPTIONAL"
   deletion_protection = false
 }
