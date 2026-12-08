@@ -58,7 +58,7 @@ function scheduleReminder() {
   }
 }
 
-export function InstallAppBanner() {
+export function InstallAppBanner({ compact = false }: { compact?: boolean } = {}) {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installError, setInstallError] = useState<string | null>(null);
   const [isInstalling, setIsInstalling] = useState(false);
@@ -120,10 +120,9 @@ export function InstallAppBanner() {
 
   if (!installPrompt && !showGuide) return null;
 
-  return (
-    <aside aria-labelledby="install-app-title" className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-forest">
+  const content = (
       <div className="mx-auto grid max-w-3xl gap-2">
-        <p className="font-bold" id="install-app-title">Save {FIELD_APP_DISPLAY_NAME} on this device</p>
+        {!compact && <p className="font-bold" id="install-app-title">Save {FIELD_APP_DISPLAY_NAME} on this device</p>}
         <p className="text-sm">Keep your workspace easy to find the next time you need it.</p>
         {showGuide && <HomeScreenGuide>
           <button className="yardfolio-button-secondary mb-3" onClick={confirmSaved} type="button">I’ve saved it</button>
@@ -140,6 +139,11 @@ export function InstallAppBanner() {
         </div>
         {installError && <p className="text-sm" role="status">{installError}</p>}
       </div>
-    </aside>
   );
+  return compact ? (
+    <details className="border-t border-slate-200 text-forest">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">Save Grover on this device</summary>
+      {content}
+    </details>
+  ) : <aside aria-labelledby="install-app-title" className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-forest">{content}</aside>;
 }

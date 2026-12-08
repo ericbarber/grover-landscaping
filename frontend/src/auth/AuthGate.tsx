@@ -72,7 +72,7 @@ function FullScreenMessage({ children }: { children: ReactNode }) {
   );
 }
 
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({ children, showInstallBanner = true }: { children: ReactNode; showInstallBanner?: boolean }) {
   const auth = useAuth();
   const state = authGateState(auth);
   const [opening, setOpening] = useState(false);
@@ -183,7 +183,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  const workspace = <NotificationProvider key={auth.userId} actor={auth.userId || ''}><InstallAppBanner />{children}</NotificationProvider>;
+  const workspace = <NotificationProvider key={auth.userId} actor={auth.userId || ''}>{showInstallBanner && <InstallAppBanner />}{children}</NotificationProvider>;
   if (!authGateShowsEnvironmentChrome(auth.authMode)) {
     return workspace;
   }

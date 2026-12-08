@@ -204,14 +204,18 @@ export function DayPlanPanel({
           ? 'local'
           : 'synced';
 
+  const nextStop = dayPlan.stops[nextStopIndex];
   useEffect(() => {
     onOverviewChange?.({
+      nextStop: source === 'api' && dayPlan.status === 'published' && nextStop ? {
+        jobId: nextStop.jobId, customerName: nextStop.customerName, propertyAddress: nextStop.propertyAddress,
+      } : undefined,
       source,
       serviceDate: source === 'api' || source === 'local' ? dayPlan.serviceDate : undefined,
       totalStops: source === 'api' || source === 'local' ? dayPlan.stops.length : 0,
       completedStops: source === 'api' || source === 'local' ? completedStops : 0,
     });
-  }, [completedStops, dayPlan.serviceDate, dayPlan.stops.length, onOverviewChange, source]);
+  }, [completedStops, dayPlan.serviceDate, dayPlan.status, dayPlan.stops.length, nextStop, onOverviewChange, source]);
 
   function clickMatchingJobCard(customerName: string) {
     const buttons = Array.from(document.querySelectorAll('article button'));

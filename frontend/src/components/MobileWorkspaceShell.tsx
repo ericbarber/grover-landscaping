@@ -215,7 +215,7 @@ export function MobileWorkspaceHeader({
         )}
       </div>
     </header>
-    <section aria-label="Workspace overview" className="flex items-center gap-3 border-b border-slate-200 bg-paper px-4 py-3 text-forest lg:hidden">
+    {!(activePersonaId === 'crew-lead' && input.view === 'home') && <section aria-label="Workspace overview" className="flex items-center gap-3 border-b border-slate-200 bg-paper px-4 py-3 text-forest lg:hidden">
         {input.view === 'job' ? (
           <button
             aria-label="Back to assigned jobs"
@@ -231,7 +231,7 @@ export function MobileWorkspaceHeader({
         <h1 className="break-words text-xl font-black">{context.title}</h1>
         <p className="break-words text-sm">{context.detail}</p>
       </div>
-    </section>
+    </section>}
     </>
   );
 }

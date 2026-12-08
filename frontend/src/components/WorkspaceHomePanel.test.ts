@@ -84,15 +84,16 @@ describe('workspace home actions', () => {
     expect(markup).toContain('Open report');
   });
 
-  it('puts the recommended task before mobile progress summaries', () => {
+  it('shows the route lookup immediately on crew-lead Home', () => {
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
       assignedJobCount: 4, completedJobCount: 1, hasSelectedJob: false,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['CrewLead'])[0], signedInName: 'Crew Lead',
     }));
 
-    expect(markup.indexOf('Recommended next')).toBeLessThan(markup.indexOf('Route progress'));
-    expect(markup).toContain('min-h-[10.5rem]');
+    expect(markup).toContain('Checking your route');
+    expect(markup).not.toContain('Recommended next');
+    expect(markup).not.toContain('Set up or connect care');
     expect(markup).not.toContain('<span>Plan</span>');
   });
 
@@ -228,6 +229,22 @@ describe('workspace home actions', () => {
     expect(markup).toContain('Property portfolio access is not active');
     expect(markup).toContain('Status unverified');
     expect(markup).not.toContain('You’re clear for now');
+  });
+
+  it('opens only an authenticated current stop from crew-lead Home', () => {
+    const today = new Date();
+    const serviceDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+    const nextStop = { jobId: 'job-2', customerName: 'Canyon yard', propertyAddress: '22 Review Lane' };
+    const home = (source: 'api' | 'local', date: string) => renderToStaticMarkup(createElement(WorkspaceHomePanel, {
+      persona: workspacePersonasForRoles(['CrewLead'])[0], routeOverview: { source, serviceDate: date, nextStop, completedStops: 1, totalStops: 2 },
+      signedInName: 'Leah', assignedJobCount: 3, completedJobCount: 1, hasSelectedJob: true, hasWorkspaceRole: true,
+      pendingChangeCount: 1, onOpen: () => undefined, onOpenStop: () => undefined,
+    }));
+    expect(home('api', serviceDate)).toContain('22 Review Lane');
+    expect(home('api', serviceDate)).toContain('Open visit');
+    expect(home('api', serviceDate)).toContain('Review pending changes');
+    expect(home('local', serviceDate)).not.toContain('Open visit');
+    expect(home('api', '2020-01-01')).not.toContain('Canyon yard');
   });
 
   it('uses the loaded route date and stop count instead of assigned-job count', () => {

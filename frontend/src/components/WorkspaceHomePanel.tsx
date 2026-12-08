@@ -1,3 +1,4 @@
+import { CrewLeadHome } from './CrewLeadHome';
 import type { CrewRouteOverview } from '../domain/dayPlans';
 import type { WorkspacePersona, WorkspaceView } from '../workspaces/core/types';
 import {
@@ -29,6 +30,7 @@ export function WorkspaceHomePanel({
   hasWorkspaceRole,
   managerTodayQueue,
   onOpen,
+  onOpenStop,
   pendingChangeCount,
   persona,
   portalReadState = 'ready',
@@ -45,6 +47,7 @@ export function WorkspaceHomePanel({
     onOpenAll: () => void;
     onOpenItem: (item: ManagerTodayQueueItem) => void;
   };
+  onOpenStop?: (id: string) => void;
   onOpen: (view: WorkspaceView) => void;
   pendingChangeCount: number;
   persona: WorkspacePersona;
@@ -74,11 +77,14 @@ export function WorkspaceHomePanel({
     );
   }
 
+  if (persona.id === 'crew-lead') {
+    return <CrewLeadHome route={routeOverview} pending={pendingChangeCount} onOpen={onOpen} onOpenStop={onOpenStop} />;
+  }
   const actions = workspaceHomeActions(persona, hasSelectedJob);
   const primaryAction = actions[0];
   const secondaryActions = actions.slice(1);
   const now = new Date();
-  const isCrew = persona.id === 'crew-lead' || persona.id === 'crew-member';
+  const isCrew = persona.id === 'crew-member';
   const progressSummary = homeProgressSummary({
     assignedJobCount,
     completedJobCount,

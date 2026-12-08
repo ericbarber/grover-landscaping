@@ -10,6 +10,10 @@ The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's f
 
 [GRV-MOB-001](features/notification-center.md) is open at P1. The local [mobile handoff implementation](docs/mobile-notification-handoff.md) includes the shared header, authorized inbox, read state, bell and per-device push. Physical iPhone sign-off is pending. A physical push banner has been observed. The Wi-Fi preview now offers device-specific install, shortcut and bookmark instructions after sign-in and in notification settings. Reviewers can switch between iPhone/iPad, Android, Windows, Mac and other computers. Mobile WebKit verified dismissal and reopening. Retest positive and cleared app badges on the installed iPhone before promoting the notification branch.
 
+## Crew lead Home
+
+The signed-in crew lead now starts with the next unfinished stop from a published route for today, or the route status and available actions when that stop cannot be shown. The past-route demo and a current-route browser fixture were reviewed at phone width. Home retains the notification bell, bottom navigation, completed visits, and device setup.
+
 ## Task photo review
 
 Crews can expand a task, add its before and after photos, or record a missed capture with a reason. Saving a before or after photo on any task also satisfies the matching visit capture step. That step shows the original task and image. Existing visit-only photos retain their General visit label. Task labels flow into delivered customer snapshots, and missed-capture reasons are staff-only. Reviewed against local PostgreSQL and private S3-compatible storage, including two distinct tasks, image bytes, retries, unauthorized writes and report projection.

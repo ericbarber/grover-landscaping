@@ -1,3 +1,4 @@
+import { InstallAppBanner } from './components/InstallAppBanner';
 import { CompletedVisitAlerts } from './components/CompletedVisitAlerts';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isApiErrorCode } from './api/apiError';
@@ -672,6 +673,7 @@ export function App() {
   } = useWorkspaceSelection(workspaceRoles, auth.workspaceRollout);
   const activePersona = activeWorkspace.persona;
   const workspaceSurfaces = activeWorkspace.surfaces;
+  const crewLead = activePersona.id === 'crew-lead';
   const managedPersonaUnit = activeWorkspace.rolloutUnit;
   const fieldControls = activeWorkspace.fieldControls;
   const canManageDispatchHierarchy = workspaceRoles.includes('OrganizationOwner')
@@ -1716,6 +1718,7 @@ export function App() {
 
   return (
     <main className="authenticated-workspace-shell min-h-screen overflow-x-clip bg-bone text-ink md:pl-24 lg:pl-60">
+      {!crewLead && <InstallAppBanner />}
       <DesktopWorkspaceNavigation
         activePersonaId={activePersona.id}
         activeView={mobileView}
@@ -1741,7 +1744,7 @@ export function App() {
         personaLabel={activePersona.label}
         signedInName={auth.displayName || 'Signed-in user'}
       />
-      <section className={`relative min-h-[20rem] overflow-hidden bg-emerald-950 px-8 py-8 text-white ${mobileView === 'home' ? 'hidden lg:block' : 'hidden'}`} id="workspace-home-hero">
+      <section className={`relative min-h-[20rem] overflow-hidden bg-emerald-950 px-8 py-8 text-white ${mobileView === 'home' && !crewLead ? 'hidden lg:block' : 'hidden'}`} id="workspace-home-hero">
         <img
           alt=""
           className="absolute inset-0 h-full w-full object-cover object-center"
@@ -1840,6 +1843,7 @@ export function App() {
         <div className="min-w-0">
           <div className={mobileView === 'home' ? 'block' : 'hidden'}>
             <WorkspaceHomePanel
+              onOpenStop={fieldControls.jobDetails ? id => fieldJobNavigation.openJob(id) : undefined}
               assignedJobCount={homeWorkSummary.assigned}
               completedJobCount={homeWorkSummary.completed}
               hasSelectedJob={Boolean(selectedJobId)}
@@ -1866,7 +1870,10 @@ export function App() {
               routeOverview={fieldRouteOverview.overview}
               signedInName={auth.displayName || 'Signed-in user'}
             />
-            {mobileView === 'home' && auth.userId && workspaceRoles.some(role => ['PropertyOwner','CrewLead','CrewMember'].includes(role)) && <CompletedVisitAlerts key={auth.userId} />}
+            {mobileView === 'home' && auth.userId && workspaceRoles.some(role => ['PropertyOwner','CrewLead','CrewMember'].includes(role)) && (crewLead ?
+              <details className="mx-auto mt-4 max-w-3xl"><summary className="cursor-pointer py-3 font-semibold text-forest">Completed visits</summary><CompletedVisitAlerts key={auth.userId} /></details> :
+              <CompletedVisitAlerts key={auth.userId} />)}
+            {crewLead && <div className="mx-auto mt-3 max-w-3xl"><InstallAppBanner compact /></div>}
           </div>
           <div className={`${workspaceSurfaces.fieldOperations && mobileView === 'route' ? 'block' : 'hidden'} scroll-mt-16`} id="today-route">
             <DayPlanPanel

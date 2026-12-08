@@ -24,6 +24,7 @@ export interface DayPlan {
 }
 
 export interface CrewRouteOverview {
+  nextStop?: Pick<DayPlanStop, 'jobId' | 'customerName' | 'propertyAddress'>;
   source: 'loading' | 'api' | 'local' | 'missing' | 'unavailable';
   serviceDate?: string;
   totalStops: number;
