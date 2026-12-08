@@ -10808,6 +10808,24 @@ async fn complete_photo_upload(
         return response.into_response();
     }
 
+    if let Some(pool) = state.jobs.pool() {
+        match sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM job_photos p WHERE p.job_id=$1 AND p.id=$2
+             AND p.checklist_item_id IS NOT NULL AND NOT EXISTS (
+                 SELECT 1 FROM task_photo_writers WHERE job_id=p.job_id AND user_id=$3))",
+        )
+        .bind(&id)
+        .bind(&request.photo_id)
+        .bind(&principal.subject)
+        .fetch_one(&pool)
+        .await
+        {
+            Ok(false) => {}
+            Ok(true) => return StatusCode::FORBIDDEN.into_response(),
+            Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        }
+    }
+
     let metadata = match request.metadata() {
         Ok(metadata) => metadata,
         Err(message) => {
