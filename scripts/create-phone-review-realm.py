@@ -32,7 +32,7 @@ def access_claim(name, value):
 mappers = [access_claim("client_id", client_id), access_claim("token_use", "access"),
            {"name": "workspace roles", "protocol": "openid-connect", "protocolMapper": "oidc-group-membership-mapper",
             "config": {"claim.name": "cognito:groups", "full.path": "false", "access.token.claim": "true", "id.token.claim": "true"}}]
-realm = dict(realm="grover", displayName="Grover", enabled=True, bruteForceProtected=True, sslRequired="none",
+realm = dict(realm="grover", displayName="Grover", loginTheme="grover", enabled=True, bruteForceProtected=True, sslRequired="none",
              groups=[{"name": r} for r in sorted({r for p in profiles for r in p["roles"]})],
              registrationAllowed=False, users=users,
              clients=[dict(clientId=client_id, enabled=True, publicClient=True, standardFlowEnabled=True,
