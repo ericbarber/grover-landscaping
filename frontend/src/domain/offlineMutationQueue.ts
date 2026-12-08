@@ -55,6 +55,7 @@ export interface ChecklistOfflineMutation extends OfflineMutationBase {
 }
 
 export interface PhotoUploadOfflineMutation extends OfflineMutationBase {
+  taskId?: string;
   kind: 'photo_upload';
   jobId: string;
   photoType: 'before' | 'after' | 'issue' | 'extra';
@@ -104,6 +105,7 @@ export interface NewChecklistOfflineMutation {
 }
 
 export interface NewPhotoUploadOfflineMutation {
+  taskId?: string;
   organizationId: string;
   actorId: string;
   jobId: string;
@@ -216,6 +218,7 @@ export function createPhotoUploadOfflineMutation(
   return {
     id,
     kind: 'photo_upload',
+    taskId: input.taskId,
     organizationId: input.organizationId,
     actorId: input.actorId,
     jobId: input.jobId,
@@ -494,12 +497,13 @@ export async function enqueueChecklistMutation(
 export async function enqueuePhotoUploadMutation(
   input: Omit<NewPhotoUploadOfflineMutation, 'contentType' | 'fileSizeBytes'>,
   blob: Blob,
+  mutationId?: string,
 ): Promise<PhotoUploadOfflineMutation> {
   const mutation = createPhotoUploadOfflineMutation({
     ...input,
     contentType: blob.type,
     fileSizeBytes: blob.size,
-  });
+  }, mutationId);
   const database = await openOfflineDatabase();
   try {
     const transaction = database.transaction(

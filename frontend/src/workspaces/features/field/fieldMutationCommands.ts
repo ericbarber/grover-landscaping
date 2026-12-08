@@ -10,6 +10,8 @@ import {
   type JobAddOn,
   type PhotoUploadTicket,
 } from '../../../api/client';
+import { createOfflineMutationId } from '../../../domain/offlineMutationQueue';
+import { ApiRequestError } from '../../../api/apiError';
 import { APP_DISPLAY_NAME } from '../../../appIdentity';
 import {
   assessPhotoQuality,
@@ -76,6 +78,8 @@ interface FieldPhotoUploadCommandDependencies {
     jobId: string,
     file: File,
     photoType: FieldPhotoType,
+    mutationId?: string,
+    taskId?: string,
   ) => Promise<PhotoUploadTicket>;
   upload: (ticket: PhotoUploadTicket, file: File) => Promise<void>;
   complete: (
@@ -185,6 +189,7 @@ export function runChecklistMutationCommand({
 export async function runFieldPhotoUploadCommand({
   jobId,
   photoType,
+  taskId,
   file,
   existingPhotos,
   queue,
@@ -192,9 +197,10 @@ export async function runFieldPhotoUploadCommand({
 }: {
   jobId: string;
   photoType: FieldPhotoType;
+  taskId?: string;
   file: File;
   existingPhotos: PhotoUploadTicket[];
-  queue?: () => Promise<boolean>;
+  queue?: (id: string) => Promise<boolean>;
   dependencies?: FieldPhotoUploadCommandDependencies;
 }): Promise<FieldPhotoUploadCommandResult> {
   const metadata = await dependencies.readMetadata(file);
@@ -208,8 +214,9 @@ export async function runFieldPhotoUploadCommand({
     };
   }
 
+  const mutationId = createOfflineMutationId();
   try {
-    const createdTicket = await dependencies.createTicket(jobId, file, photoType);
+    const createdTicket = await dependencies.createTicket(jobId, file, photoType, mutationId, taskId);
     await dependencies.upload(createdTicket, file);
     await dependencies.complete(jobId, createdTicket.photoId, metadata);
     const ticket: PhotoUploadTicket = {
@@ -231,9 +238,12 @@ export async function runFieldPhotoUploadCommand({
         source: 'photo',
       },
     };
-  } catch {
-    const ticket = dependencies.createLocalTicket(jobId, file, photoType, metadata);
-    const queued = queue ? await queue().catch(() => false) : false;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status)) {
+      return { outcome: 'rejected', message: 'Photo was not accepted. Refresh the task before retrying.', ticket: null, activity: null };
+    }
+    const ticket = { ...dependencies.createLocalTicket(jobId, file, photoType, metadata), taskId, photoId: 'photo_offline_' + mutationId.replace(/-/g, '') };
+    const queued = queue ? await queue(mutationId).catch(() => false) : false;
     return {
       outcome: queued ? 'queued' : 'local_only',
       message: queued

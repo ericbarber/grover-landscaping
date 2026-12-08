@@ -21,6 +21,8 @@ pub enum PhotoStorageConfig {
 
 #[derive(Clone, Debug)]
 pub struct S3PhotoStorageConfig {
+    pub endpoint: Option<reqwest::Url>,
+    pub internal_endpoint: Option<reqwest::Url>,
     pub bucket: String,
     pub region: String,
     pub access_key_id: String,
@@ -80,6 +82,8 @@ impl PhotoStorageConfig {
                     env_u32("S3_PHOTO_DISPLAY_EXPIRES_SECONDS").unwrap_or(900);
 
                 Ok(Self::S3(S3PhotoStorageConfig {
+                    endpoint: endpoint_from_env("S3_PHOTO_ENDPOINT")?,
+                    internal_endpoint: endpoint_from_env("S3_PHOTO_INTERNAL_ENDPOINT")?,
                     bucket,
                     region,
                     access_key_id,
@@ -361,7 +365,7 @@ impl S3PhotoStorageConfig {
             .timeout(Duration::from_secs(5))
             .build()?;
         let head_response = client
-            .head(self.presigned_url("HEAD", object_key, self.display_expires_seconds))
+            .head(self.server_url("HEAD", object_key, self.display_expires_seconds))
             .send()
             .await?;
 
@@ -376,7 +380,7 @@ impl S3PhotoStorageConfig {
         });
         let range_header = format!("bytes=0-{}", PHOTO_METADATA_RANGE_BYTES - 1);
         let get_response = client
-            .get(self.presigned_url("GET", object_key, self.display_expires_seconds))
+            .get(self.server_url("GET", object_key, self.display_expires_seconds))
             .header(RANGE, range_header)
             .send()
             .await?;
@@ -411,7 +415,7 @@ impl S3PhotoStorageConfig {
             .timeout(Duration::from_secs(15))
             .build()?;
         let head_response = client
-            .head(self.presigned_url("HEAD", object_key, self.display_expires_seconds))
+            .head(self.server_url("HEAD", object_key, self.display_expires_seconds))
             .send()
             .await?;
 
@@ -424,7 +428,7 @@ impl S3PhotoStorageConfig {
         }
 
         let get_response = client
-            .get(self.presigned_url("GET", object_key, self.display_expires_seconds))
+            .get(self.server_url("GET", object_key, self.display_expires_seconds))
             .send()
             .await?;
 
@@ -440,7 +444,7 @@ impl S3PhotoStorageConfig {
             return Ok(false);
         };
         let put_response = client
-            .put(self.presigned_url("PUT", thumbnail_object_key, self.upload_expires_seconds))
+            .put(self.server_url("PUT", thumbnail_object_key, self.upload_expires_seconds))
             .header("content-type", PHOTO_THUMBNAIL_CONTENT_TYPE)
             .body(thumbnail)
             .send()
@@ -461,7 +465,7 @@ impl S3PhotoStorageConfig {
 
         for object_key in object_keys {
             let response = client
-                .delete(self.presigned_url("DELETE", object_key, self.upload_expires_seconds))
+                .delete(self.server_url("DELETE", object_key, self.upload_expires_seconds))
                 .send()
                 .await?;
             if response.status().is_success() || response.status() == StatusCode::NOT_FOUND {
@@ -477,6 +481,15 @@ impl S3PhotoStorageConfig {
         })
     }
 
+    fn server_url(&self, method: &str, key: &str, expires: u32) -> String {
+        if let Some(endpoint) = &self.internal_endpoint {
+            let mut internal = self.clone();
+            internal.endpoint = Some(endpoint.clone());
+            return internal.presigned_url(method, key, expires);
+        }
+        self.presigned_url(method, key, expires)
+    }
+
     fn presigned_url_at(
         &self,
         method: &str,
@@ -486,8 +499,19 @@ impl S3PhotoStorageConfig {
     ) -> String {
         let date_time = aws_date_time(unix_seconds);
         let date = &date_time[..8];
-        let host = s3_host(&self.bucket, &self.region);
-        let canonical_uri = format!("/{}", uri_encode_path(object_key));
+        let (scheme, host, path) = match &self.endpoint {
+            Some(url) => (
+                url.scheme(),
+                url.authority().to_string(),
+                format!("{}/{}", self.bucket, object_key),
+            ),
+            None => (
+                "https",
+                s3_host(&self.bucket, &self.region),
+                object_key.to_string(),
+            ),
+        };
+        let canonical_uri = format!("/{}", uri_encode_path(&path));
         let credential_scope = format!("{date}/{}/s3/aws4_request", self.region);
         let credential = format!("{}/{}", self.access_key_id, credential_scope);
         let mut query = vec![
@@ -516,8 +540,27 @@ impl S3PhotoStorageConfig {
         let signing_key = signing_key(&self.secret_access_key, date, &self.region);
         let signature = hex_hmac(&signing_key, string_to_sign.as_bytes());
 
-        format!("https://{host}{canonical_uri}?{canonical_query}&X-Amz-Signature={signature}")
+        format!("{scheme}://{host}{canonical_uri}?{canonical_query}&X-Amz-Signature={signature}")
     }
+}
+
+fn endpoint_from_env(name: &str) -> Result<Option<reqwest::Url>, String> {
+    let Ok(value) = std::env::var(name) else {
+        return Ok(None);
+    };
+    let invalid = || format!("{name} must be an HTTP(S) origin");
+    let url = reqwest::Url::parse(&value).map_err(|_| invalid())?;
+    if !matches!(url.scheme(), "http" | "https")
+        || url.path() != "/"
+        || url.host().is_none()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(invalid());
+    }
+    Ok(Some(url))
 }
 
 fn required_env(name: &str) -> Result<String, String> {
@@ -874,6 +917,8 @@ mod tests {
     #[test]
     fn s3_storage_ticket_returns_presigned_put_url() {
         let config = PhotoStorageConfig::S3(S3PhotoStorageConfig {
+            endpoint: None,
+            internal_endpoint: None,
             bucket: "yardfolio-dev-photos".to_string(),
             region: "us-west-2".to_string(),
             access_key_id: "AKIDEXAMPLE".to_string(),
@@ -916,6 +961,8 @@ mod tests {
     #[test]
     fn s3_display_url_is_presigned_for_s3_rows_only() {
         let config = PhotoStorageConfig::S3(S3PhotoStorageConfig {
+            endpoint: None,
+            internal_endpoint: None,
             bucket: "yardfolio-dev-photos".to_string(),
             region: "us-east-1".to_string(),
             access_key_id: "AKIDEXAMPLE".to_string(),
@@ -965,6 +1012,8 @@ mod tests {
     #[test]
     fn s3_delete_url_is_presigned_with_delete_method() {
         let config = S3PhotoStorageConfig {
+            endpoint: None,
+            internal_endpoint: None,
             bucket: "yardfolio-dev-photos".to_string(),
             region: "us-west-2".to_string(),
             access_key_id: "AKIDEXAMPLE".to_string(),

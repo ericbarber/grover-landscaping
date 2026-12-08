@@ -10,6 +10,10 @@ The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's f
 
 [GRV-MOB-001](features/notification-center.md) is open at P1. The next notification slice is the persistent authorized inbox for completed visits. Physical iPhone delivery and all 13 launch acceptance checks await verification.
 
+## Task photo review
+
+Crews can expand a task, add its before and after photos, or record a missed capture with a reason. Existing visit-only photos retain their General visit label. Task labels flow into delivered customer snapshots, and missed-capture reasons are staff-only. Reviewed against local PostgreSQL and private S3-compatible storage, including two distinct tasks, image bytes, retries, unauthorized writes and report projection. Owner-created requests and task pickup remain the next feature.
+
 ## Current Execution Snapshot
 
 The authoritative active queue is

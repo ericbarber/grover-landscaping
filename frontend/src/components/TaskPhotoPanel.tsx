@@ -1,0 +1,70 @@
+import { ServicePhotoPreview } from './ServicePhotoPreview';
+import { useState } from 'react';
+import { recordMissedTaskPhoto, type ChecklistItem, type PhotoUploadTicket } from '../api/client';
+
+type Phase = 'before' | 'after';
+type Props = {
+  item: ChecklistItem;
+  jobId: string;
+  tickets: PhotoUploadTicket[];
+  closed: boolean;
+  onPhoto: (file: File, phase: Phase, taskId: string) => Promise<void>;
+  onSaved?: (taskId: string, note: string) => void;
+};
+
+export function TaskPhotoPanel({ item, jobId, tickets, closed, onPhoto, onSaved }: Props) {
+  const [phase, setPhase] = useState<Phase>('before');
+  const [reason, setReason] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function saveMissed() {
+    setBusy(true);
+    try {
+      await recordMissedTaskPhoto(jobId, item.id, phase, reason.trim());
+      onSaved?.(item.id, phase + ': ' + reason.trim());
+      setReason('');
+      setMessage('Missed capture saved.');
+    } catch {
+      setMessage('Could not save this note. Check your connection and refresh the task before retrying.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="grid gap-3 px-3 pb-3">
+    {(['before', 'after'] as const).map(stage => (
+      <section key={stage}>
+        <h4 className="font-semibold capitalize">{stage} photos</h4>
+        {tickets.filter(photo => photo.photoType === stage).map(photo => (
+          <div key={photo.photoId}>
+            <ServicePhotoPreview original={photo.displayUrl} thumbnail={photo.thumbnailUrl} label={item.label + ' · ' + stage + ' photo'} />
+            <p className="break-words text-sm">{photo.fileName} · {photo.status.replace(/_/g, ' ')}</p>
+          </div>
+        ))}
+        {!closed && <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-emerald-700 px-3 font-semibold text-emerald-800 focus-within:outline">
+          Add {stage} photo
+          <input type="file" accept="image/*" capture="environment" className="sr-only"
+            onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) void onPhoto(file, stage, item.id);
+            }} />
+        </label>}
+      </section>
+    ))}
+    {item.missed_photos?.map(note => <p key={note} className="text-sm">Missed capture · {note}</p>)}
+    {!closed && <details>
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">Couldn’t take a photo?</summary>
+      <form className="grid gap-2" onSubmit={event => { event.preventDefault(); void saveMissed(); }}>
+        <label>Missing photo <select value={phase} onChange={event => setPhase(event.target.value as Phase)}>
+          <option value="before">Before</option><option value="after">After</option>
+        </select></label>
+        <label>What happened?<textarea required maxLength={500} className="block w-full rounded-lg border p-2"
+          value={reason} onChange={event => setReason(event.target.value)} /></label>
+        <button className="yardfolio-button-secondary" disabled={busy || !reason.trim()}>Save missed capture</button>
+        <p role="status">{busy ? 'Saving…' : message}</p>
+      </form>
+    </details>}
+  </div>;
+}

@@ -24,6 +24,7 @@ interface ApiJobSummary {
 }
 
 export interface ChecklistItem {
+  missed_photos?: string[];
   id: string;
   label: string;
   completed: boolean;
@@ -85,6 +86,7 @@ export interface ApiAccountStatus {
 }
 
 export interface PhotoUploadTicket {
+  taskId?: string;
   status: string;
   jobId: string;
   photoId: string;
@@ -98,6 +100,7 @@ export interface PhotoUploadTicket {
   thumbnailObjectKey?: string;
   thumbnailContentType?: string;
   thumbnailMaxDimensionPx?: number;
+  displayUrl?: string;
   thumbnailUrl?: string;
   fileSizeBytes?: number;
   imageWidthPx?: number;
@@ -106,6 +109,7 @@ export interface PhotoUploadTicket {
 }
 
 export interface ApiPhotoEvidence {
+  checklist_item_id?: string;
   id: string;
   job_id: string;
   photo_type: 'before' | 'after' | 'issue' | 'extra';
@@ -258,6 +262,7 @@ export interface ApiCustomerCompletionReport {
   photo_evidence: Array<{
     photo_type: 'before' | 'after' | 'issue' | 'extra';
     file_name: string;
+    task_label?: string;
     image_url: string;
   }>;
   completed_recommendations: Array<{
@@ -284,6 +289,7 @@ export interface CustomerCompletionReport {
   photoEvidence: Array<{
     photoType: 'before' | 'after' | 'issue' | 'extra';
     fileName: string;
+    taskLabel?: string;
     imageUrl: string;
   }>;
   completedRecommendations: Array<{
@@ -1213,6 +1219,7 @@ function toAccountStatus(apiAccount: ApiAccountStatus): AccountStatus {
 
 function toPhotoEvidence(photo: ApiPhotoEvidence): PhotoUploadTicket {
   return {
+    taskId: photo.checklist_item_id,
     status: photo.status,
     jobId: photo.job_id,
     photoId: photo.id,
@@ -1221,6 +1228,7 @@ function toPhotoEvidence(photo: ApiPhotoEvidence): PhotoUploadTicket {
     contentType: photo.content_type,
     uploadMode: photo.upload_mode,
     uploadUrl: photo.display_url,
+    displayUrl: photo.display_url,
     objectKey: photo.object_key,
     thumbnailUrl: photo.thumbnail_url ?? undefined,
     fileSizeBytes: photo.file_size_bytes ?? undefined,
@@ -1292,6 +1300,7 @@ export function toCustomerCompletionReport(
     photoEvidence: report.photo_evidence.map((photo) => ({
       photoType: photo.photo_type,
       fileName: photo.file_name,
+      taskLabel: photo.task_label,
       imageUrl: photo.image_url,
     })),
     completedRecommendations: report.completed_recommendations.map((recommendation) => ({
@@ -3108,11 +3117,18 @@ export async function updateChecklistItem(
   };
 }
 
+export async function recordMissedTaskPhoto(job: string, task: string, phase: string, reason: string) {
+  await request(`/jobs/${encodeURIComponent(job)}/checklist/${encodeURIComponent(task)}/missed-photo`, {
+    method: 'POST', body: JSON.stringify({ phase, reason }),
+  });
+}
+
 export async function createPhotoUploadTicket(
   jobId: string,
   file: File,
   photoType: 'before' | 'after' | 'issue' | 'extra',
   clientMutationId?: string,
+  taskId?: string,
 ): Promise<PhotoUploadTicket> {
   const ticket = await request<{
     status: string;
@@ -3134,6 +3150,7 @@ export async function createPhotoUploadTicket(
       file_name: file.name,
       content_type: file.type || 'application/octet-stream',
       photo_type: photoType,
+      checklist_item_id: taskId,
       ...(clientMutationId ? { client_mutation_id: clientMutationId } : {}),
     }),
   });
@@ -3141,6 +3158,7 @@ export async function createPhotoUploadTicket(
   return {
     status: ticket.status,
     jobId: ticket.job_id,
+    taskId,
     photoId: ticket.photo_id,
     photoType: ticket.photo_type ?? photoType,
     fileName: ticket.file_name ?? file.name,

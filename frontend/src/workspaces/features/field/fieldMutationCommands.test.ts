@@ -164,12 +164,12 @@ describe('field mutation commands', () => {
       queue: async () => true,
       dependencies,
     });
-    expect(queued).toMatchObject({ outcome: 'queued', ticket: localTicket });
+    expect(queued).toMatchObject({ outcome: 'queued', ticket: { ...localTicket, photoId: expect.stringMatching(/^photo_offline_/) } });
 
     const localOnly = await runFieldPhotoUploadCommand({
       jobId: 'job-2', photoType: 'before', file, existingPhotos: [], dependencies,
     });
-    expect(localOnly).toMatchObject({ outcome: 'local_only', ticket: localTicket });
+    expect(localOnly).toMatchObject({ outcome: 'local_only', ticket: { ...localTicket, photoId: expect.stringMatching(/^photo_offline_/) } });
   });
 
   it('refreshes the authoritative report only after a completed add-on update', async () => {

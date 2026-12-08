@@ -53,8 +53,8 @@ export function CompletionReport({
   const [deliveryChannel, setDeliveryChannel] = useState<BidDeliveryChannel>('email');
   const [deliveryRecipient, setDeliveryRecipient] = useState('');
   const progress = getCompletionProgress(job);
-  const beforeEvidenceCount = uploadTickets.filter((ticket) => ticket.photoType === 'before').length;
-  const afterEvidenceCount = uploadTickets.filter((ticket) => ticket.photoType === 'after').length;
+  const beforeEvidenceCount = uploadTickets.filter(ticket => ticket.photoType === 'before' && ['uploaded','processed'].includes(ticket.status)).length;
+  const afterEvidenceCount = uploadTickets.filter(ticket => ticket.photoType === 'after' && ['uploaded','processed'].includes(ticket.status)).length;
   const beforePhotos = Math.max(job.beforePhotos, beforeEvidenceCount);
   const afterPhotos = Math.max(job.afterPhotos, afterEvidenceCount);
   const issuePhotos = uploadTickets.filter((ticket) => ticket.photoType === 'issue').length;
@@ -107,6 +107,8 @@ export function CompletionReport({
       </div>
 
       <div className="mt-5 rounded-xl bg-slate-50 p-4">
+        {job.checklist.flatMap(task => (task.missed_photos ?? []).map(note =>
+          <p key={task.id + note} className="mb-2 text-sm">Crew note · {task.label} · Missed capture · {note}</p>))}
         <p className="text-sm font-semibold text-slate-800">Customer report preview</p>
         <p className="mt-2 text-sm text-slate-600">
           This report shows the completed yard-care tasks and photos for {job.propertyAddress}.
@@ -300,7 +302,7 @@ export function CompletionReport({
                     ) : null}
                     <div className="min-w-0">
                       <p className="break-all font-semibold text-slate-800">{ticket.fileName}</p>
-                      <p className="capitalize">{ticket.photoType} photo</p>
+                      <p className="capitalize">{ticket.photoType} photo · {job.checklist.find((task) => task.id === ticket.taskId)?.label ?? 'General visit'}</p>
                     </div>
                   </div>
                   <span className="rounded-full bg-white px-2 py-1 font-semibold uppercase text-slate-500">

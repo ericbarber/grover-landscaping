@@ -155,6 +155,8 @@ pub struct CustomerCompletionChecklistItem {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CustomerCompletionPhotoEvidence {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_label: Option<String>,
     pub photo_type: String,
     pub file_name: String,
     pub image_url: String,
@@ -194,6 +196,12 @@ pub fn customer_completion_report_response(
             .photo_evidence
             .iter()
             .map(|photo| CustomerCompletionPhotoEvidence {
+                task_label: report
+                    .job
+                    .checklist
+                    .iter()
+                    .find(|task| Some(task.id.as_str()) == photo.checklist_item_id.as_deref())
+                    .map(|task| task.label.clone()),
                 photo_type: photo.photo_type.clone(),
                 file_name: photo.file_name.clone(),
                 image_url: photo
@@ -266,9 +274,30 @@ pub fn customer_completion_report_snapshot_response(
                 .and_then(Value::as_str)
                 .or_else(|| photo.get("display_url").and_then(Value::as_str))?;
             Some(CustomerCompletionPhotoEvidence {
+                task_label: photo
+                    .get("checklist_item_id")
+                    .and_then(Value::as_str)
+                    .and_then(|id| {
+                        job.get("checklist")?
+                            .as_array()?
+                            .iter()
+                            .find(|item| item.get("id").and_then(Value::as_str) == Some(id))?
+                            .get("label")?
+                            .as_str()
+                    })
+                    .map(str::to_owned),
                 photo_type: photo.get("photo_type")?.as_str()?.to_string(),
                 file_name: photo.get("file_name")?.as_str()?.to_string(),
-                image_url: image_url.to_string(),
+                image_url: match (
+                    photo.get("upload_mode").and_then(Value::as_str),
+                    photo.get("object_key").and_then(Value::as_str),
+                ) {
+                    (Some("s3-presigned"), Some(key)) => {
+                        crate::photo_storage::PhotoStorageConfig::from_env()
+                            .display_url("s3-presigned", key)
+                    }
+                    _ => image_url.to_string(),
+                },
             })
         })
         .collect::<Option<Vec<_>>>()?;
@@ -665,6 +694,7 @@ mod tests {
             checklist_items: 4,
             completed_checklist_items,
             checklist: vec![ChecklistItem {
+                missed_photos: Vec::new(),
                 id: "completion-notes".to_string(),
                 label: "Submit completion notes".to_string(),
                 completed: completed_checklist_items == 4,
@@ -688,6 +718,7 @@ mod tests {
 
     fn photo(id: &str, photo_type: &str) -> PhotoEvidence {
         PhotoEvidence {
+            checklist_item_id: None,
             id: id.to_string(),
             job_id: "job_1001".to_string(),
             photo_type: photo_type.to_string(),
@@ -846,6 +877,10 @@ mod tests {
             ],
             vec![add_on("add_on_internal", "completed")],
         );
+        report.photo_evidence[1].checklist_item_id = Some(report.job.checklist[0].id.clone());
+        report.job.checklist[0]
+            .missed_photos
+            .push("Internal crew explanation".into());
         report.persisted = true;
         let report = prepare_delivered_completion_report_snapshot(&report);
         let snapshot = serde_json::to_value(report).unwrap();
@@ -856,6 +891,14 @@ mod tests {
         assert_eq!(projected.service.customer_name, "Sample Customer");
         assert_eq!(projected.completed_recommendations.len(), 1);
         assert_eq!(projected.photo_evidence.len(), 2);
+        assert_eq!(projected.photo_evidence[0].task_label, None);
+        assert_eq!(
+            projected.photo_evidence[1].task_label.as_deref(),
+            Some("Submit completion notes")
+        );
+        assert!(!serde_json::to_string(&projected)
+            .unwrap()
+            .contains("Internal crew explanation"));
         assert!(projected.captured_at_epoch_seconds.is_some());
 
         let mut invalid_snapshot = snapshot;

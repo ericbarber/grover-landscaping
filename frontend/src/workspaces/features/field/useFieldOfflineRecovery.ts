@@ -80,6 +80,8 @@ export interface FieldOfflineRecovery extends FieldOfflineQueues {
     jobId: string,
     photoType: PhotoUploadOfflineMutation['photoType'],
     file: File,
+    taskId?: string,
+    mutationId?: string,
   ) => Promise<boolean>;
   discardJobConflict: (mutation: JobLifecycleOfflineMutation) => Promise<FieldConflictDiscardOutcome>;
   discardChecklistConflict: (mutation: ChecklistOfflineMutation) => Promise<FieldConflictDiscardOutcome>;
@@ -332,6 +334,8 @@ export function useFieldOfflineRecovery({
     jobId: string,
     photoType: PhotoUploadOfflineMutation['photoType'],
     file: File,
+    taskId?: string,
+    mutationId?: string,
   ) => {
     if (!actorId || !organizationId) return false;
     const mutation = await enqueueFieldOfflineMutation(
@@ -340,8 +344,9 @@ export function useFieldOfflineRecovery({
         actorId,
         jobId,
         photoType,
+        taskId,
         fileName: file.name,
-      }, file),
+      }, file, mutationId),
     );
     if (!mutation) return false;
     setPhotoMutations((current) => [...current, mutation].sort(

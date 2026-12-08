@@ -75,6 +75,7 @@ async fn repository_distinguishes_unavailable_photo_writes() {
             .create_photo_upload(
                 "job_1001".to_string(),
                 PhotoUploadRequest {
+                    checklist_item_id: None,
                     file_name: "outage.jpg".to_string(),
                     content_type: "image/jpeg".to_string(),
                     photo_type: "before".to_string(),
@@ -170,6 +171,7 @@ async fn repository_reuses_photo_ticket_for_offline_mutation() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "offline-before.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "before".to_string(),
@@ -182,6 +184,7 @@ async fn repository_reuses_photo_ticket_for_offline_mutation() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "offline-before.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "before".to_string(),
@@ -218,6 +221,7 @@ async fn repository_persists_and_lists_photo_evidence() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "issue-test.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "issue".to_string(),
@@ -279,6 +283,7 @@ async fn repository_persists_and_lists_photo_evidence() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "server-processed.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "after".to_string(),
@@ -321,6 +326,7 @@ async fn repository_persists_and_lists_photo_evidence() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "invalid-image.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "before".to_string(),
@@ -415,6 +421,7 @@ async fn repository_queues_and_retries_photo_processing_jobs() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "needs-thumbnail.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "after".to_string(),
@@ -576,6 +583,7 @@ async fn photo_processing_worker_marks_failed_thumbnail_jobs() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "worker-thumbnail.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "after".to_string(),
@@ -661,6 +669,7 @@ async fn repository_recovers_failed_photo_processing_jobs() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "recover-thumbnail.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "after".to_string(),
@@ -1005,6 +1014,7 @@ async fn repository_exports_and_erases_customer_photo_evidence() {
         .create_photo_upload(
             "job_1001".to_string(),
             PhotoUploadRequest {
+                checklist_item_id: None,
                 file_name: "privacy-export.jpg".to_string(),
                 content_type: "image/jpeg".to_string(),
                 photo_type: "before".to_string(),
@@ -1216,4 +1226,48 @@ async fn repository_exports_and_erases_customer_photo_evidence() {
         audit_events >= 3,
         "initial export, erasure, and post-erasure export should be audited"
     );
+}
+
+#[tokio::test]
+async fn task_scoped_uploads_keep_their_original_job_and_task_on_retry() {
+    let _guard = PHOTO_PERSISTENCE_TEST_LOCK.lock().await;
+    let Some(config) = common::database_config() else {
+        return;
+    };
+    let repository = JobRepository::connect(&config).await.unwrap();
+    let pool = repository.pool().unwrap();
+    let mutation = uuid::Uuid::new_v4().to_string();
+    let request = |task: &str| PhotoUploadRequest {
+        checklist_item_id: Some(task.into()),
+        file_name: "task.jpg".into(),
+        content_type: "image/jpeg".into(),
+        photo_type: "before".into(),
+        client_mutation_id: Some(mutation.clone()),
+    };
+    let upload = |task: &str| repository.create_photo_upload("job_1001".into(), request(task));
+    assert!(matches!(
+        upload("job_1002_yard_service").await,
+        ResourceReadResult::NotFound
+    ));
+    let photo = upload("job_1001_yard_service")
+        .await
+        .expect_loaded("valid task");
+    assert_eq!(
+        upload("job_1001_yard_service")
+            .await
+            .expect_loaded("retry")
+            .photo_id,
+        photo.photo_id
+    );
+    assert!(matches!(
+        upload("job_1001_completion_notes").await,
+        ResourceReadResult::NotFound
+    ));
+    let recorded: String =
+        sqlx::query_scalar("SELECT checklist_item_id FROM job_photos WHERE id=$1")
+            .bind(&photo.photo_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(recorded, "job_1001_yard_service");
 }

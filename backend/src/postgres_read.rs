@@ -81,7 +81,7 @@ pub async fn get_job(pool: &PgPool, id: &str) -> Result<Option<JobDetail>, sqlx:
     };
 
     let checklist_rows = sqlx::query(
-        "SELECT id, label, completed FROM job_checklist_items WHERE job_id = $1 ORDER BY sort_order ASC",
+        "SELECT id, label, completed, ARRAY(SELECT phase || ': ' || reason FROM missed_task_photos m WHERE m.job_id=i.job_id AND m.checklist_item_id=i.id ORDER BY phase DESC) AS missed_photos FROM job_checklist_items i WHERE job_id = $1 ORDER BY sort_order ASC",
     )
     .bind(id)
     .fetch_all(pool)
@@ -102,6 +102,7 @@ pub async fn get_job(pool: &PgPool, id: &str) -> Result<Option<JobDetail>, sqlx:
         checklist: checklist_rows
             .into_iter()
             .map(|checklist_row| ChecklistItem {
+                missed_photos: checklist_row.get("missed_photos"),
                 id: checklist_row.get("id"),
                 label: checklist_row.get("label"),
                 completed: checklist_row.get("completed"),
@@ -124,6 +125,7 @@ pub async fn list_job_photos(
             file_name,
             content_type,
             object_key,
+            checklist_item_id,
             COALESCE(upload_mode, 'local-placeholder') AS upload_mode,
             thumbnail_object_key,
             status,
@@ -150,6 +152,7 @@ pub async fn list_job_photos(
             let thumbnail_object_key: Option<String> = row.get("thumbnail_object_key");
 
             PhotoEvidence {
+                checklist_item_id: row.get("checklist_item_id"),
                 id: row.get("id"),
                 job_id: row.get("job_id"),
                 photo_type: row.get("photo_type"),

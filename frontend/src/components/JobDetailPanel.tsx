@@ -5,6 +5,7 @@ import type {
   JobDetail,
   PhotoUploadTicket,
 } from '../api/client';
+import { TaskPhotoPanel } from './TaskPhotoPanel';
 import { CompletionReport } from './CompletionReport';
 import { JobStatusBadge } from './JobStatusBadge';
 import {
@@ -33,6 +34,7 @@ export function JobDetailPanel({
   onComplete,
   onChecklistItemChange,
   onPhotoSelected,
+  onMissedPhotoSaved,
   onAddOnStatusChange,
   onStartReportReview,
   onRequestReportChanges,
@@ -54,7 +56,8 @@ export function JobDetailPanel({
   onStart: () => Promise<void>;
   onComplete: () => Promise<void>;
   onChecklistItemChange: (itemId: string, completed: boolean) => Promise<void>;
-  onPhotoSelected: (file: File, photoType: FieldPhotoType) => Promise<void>;
+  onMissedPhotoSaved?: (taskId: string, note: string) => void;
+  onPhotoSelected: (file: File, photoType: FieldPhotoType, taskId?: string) => Promise<void>;
   onAddOnStatusChange: (addOnId: string, status: JobAddOn['status']) => Promise<void>;
   onStartReportReview: (reportId: string) => Promise<void>;
   onRequestReportChanges: (reportId: string, reason: string) => Promise<void>;
@@ -70,6 +73,7 @@ export function JobDetailPanel({
   requestedWorkflow: JobWorkflowSection;
   requestedWorkflowSignal?: number;
 }) {
+  const [expandedTask, setExpandedTask] = useState<string | null>(null);
   const [photoType, setPhotoType] = useState<FieldPhotoType>('before');
   const [activeWorkflow, setActiveWorkflow] = useState<JobWorkflowSection>(requestedWorkflow);
   const allowedWorkflowSections: JobWorkflowSection[] = [
@@ -114,11 +118,11 @@ export function JobDetailPanel({
     : Math.round((completedChecklistItems / job.checklist.length) * 100);
   const beforePhotos = Math.max(
     job.beforePhotos,
-    uploadTickets.filter((ticket) => ticket.photoType === 'before').length,
+    uploadTickets.filter(ticket => ticket.photoType === 'before' && ['uploaded','processed'].includes(ticket.status)).length,
   );
   const afterPhotos = Math.max(
     job.afterPhotos,
-    uploadTickets.filter((ticket) => ticket.photoType === 'after').length,
+    uploadTickets.filter(ticket => ticket.photoType === 'after' && ['uploaded','processed'].includes(ticket.status)).length,
   );
   const missingRequiredEvidence = [
     ...(beforePhotos === 0 ? ['before'] : []),
@@ -253,18 +257,22 @@ export function JobDetailPanel({
           </div>
           <div className="mt-3 space-y-2">
             {job.checklist.map((item) => (
-              <button
-                key={item.id}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-white p-3 text-left"
-                onClick={() => void onChecklistItemChange(item.id, !item.completed)}
-                type="button"
-              >
-                <span
-                  className={`h-3 w-3 rounded-full ${item.completed ? 'bg-emerald-500' : 'bg-slate-300'}`}
-                  aria-hidden="true"
-                />
-                <span className="text-sm font-medium text-slate-700">{item.label}</span>
-              </button>
+              <article key={item.id} className="rounded-xl bg-white">
+                <button type="button" aria-expanded={expandedTask === item.id}
+                  onClick={() => setExpandedTask(expandedTask === item.id ? null : item.id)}
+                  className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left font-semibold focus-visible:outline">
+                  <span>{item.label}</span>
+                  <span className="text-sm text-slate-600">{item.completed ? 'Complete' : 'Open'} {expandedTask === item.id ? '▴' : '▾'}</span>
+                </button>
+                {expandedTask === item.id && <>
+                  <TaskPhotoPanel key={job.id + item.id} jobId={job.id} item={item} tickets={uploadTickets.filter(photo => photo.taskId === item.id)}
+                    closed={job.status === 'completed'} onPhoto={onPhotoSelected} onSaved={onMissedPhotoSaved} />
+                  <button type="button" className="yardfolio-button-primary m-3" disabled={job.status === 'completed'}
+                    onClick={() => void onChecklistItemChange(item.id, !item.completed)}>
+                    {item.completed ? 'Reopen task' : 'Mark task complete'}
+                  </button>
+                </>}
+              </article>
             ))}
           </div>
           <div className="h-3" />
@@ -368,7 +376,7 @@ export function JobDetailPanel({
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-slate-800">{ticket.fileName}</p>
-                      <p className="capitalize">{ticket.photoType} photo</p>
+                      <p className="capitalize">{ticket.photoType} photo · {job.checklist.find(task => task.id === ticket.taskId)?.label ?? 'General visit'}</p>
                     </div>
                     <span className="rounded-full bg-slate-100 px-2 py-1 font-semibold uppercase text-slate-500">
                       {photoStatusLabel(ticket.status)}

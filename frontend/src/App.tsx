@@ -1,10 +1,11 @@
 import { CompletedVisitAlerts } from './components/CompletedVisitAlerts';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isApiErrorCode } from './api/apiError';
 import {
   completeJob,
   completeDispatchCustomerNotification,
   fetchCompletionReport,
+  fetchJobPhotoEvidence,
   updateJobDispatchAssignment,
   startJob,
   updateChecklistItem,
@@ -84,7 +85,6 @@ import {
 import { WorkspaceStatusBadge, WorkspaceStatusNotice } from './components/WorkspaceStatus';
 import { AssignedJobsPanel } from './components/AssignedJobsPanel';
 import { FieldOfflineRecoveryPanel } from './components/FieldOfflineRecoveryPanel';
-import { JobDetailPanel } from './components/JobDetailPanel';
 import { CustomerPortfolioSummaryPanel } from './components/CustomerPortfolioSummaryPanel';
 import { PropertyManagerAuthorizedPortfolioPanel } from './components/PropertyManagerAuthorizedPortfolioPanel';
 import { PropertyManagerInvitationInbox } from './components/PropertyManagerInvitationInbox';
@@ -653,6 +653,8 @@ function CustomerPortalPreviewPanel({
     </section>
   );
 }
+
+const JobDetailPanel = lazy(() => import('./components/JobDetailPanel').then(module => ({ default: module.JobDetailPanel })));
 
 export function App() {
   const auth = useAuth();
@@ -1649,7 +1651,7 @@ export function App() {
     });
   }
 
-  async function handlePhotoSelected(file: File, photoType: FieldPhotoType) {
+  async function handlePhotoSelected(file: File, photoType: FieldPhotoType, taskId?: string) {
     if (!selectedJobId) {
       return;
     }
@@ -1657,10 +1659,11 @@ export function App() {
     const result = await runFieldPhotoUploadCommand({
       jobId: selectedJobId,
       photoType,
+      taskId,
       file,
       existingPhotos: selectedJobTickets,
       queue: selectedJob?.organizationId && auth.userId
-        ? () => queuePhoto(selectedJob.organizationId, selectedJobId, photoType, file)
+        ? (mutationId) => queuePhoto(selectedJob.organizationId, selectedJobId, photoType, file, taskId, mutationId)
         : undefined,
     });
     setStatusMessage(result.message);
@@ -1669,6 +1672,11 @@ export function App() {
     if (result.activity) recordManagerActivity(result.activity);
 
     setUploadTickets((current) => [ticket, ...current]);
+    if (result.outcome !== 'uploaded') return;
+    void fetchJobPhotoEvidence(selectedJobId).then(photos => {
+      const saved = photos.find(photo => photo.photoId === ticket.photoId);
+      if (saved) setUploadTickets(current => current.map(photo => photo.photoId === saved.photoId ? saved : photo));
+    }).catch(() => {});
     setJobs((current) =>
       current.map((job) => {
         if (job.id !== selectedJobId) {
@@ -2425,6 +2433,7 @@ export function App() {
               tone="warning"
             />
           ) : null}
+          <Suspense fallback={<p role="status">Loading visit details…</p>}>
           <JobDetailPanel
             job={selectedJob}
             executionEnabled={fieldControls.stopProgress}
@@ -2437,6 +2446,10 @@ export function App() {
             onComplete={handleCompleteJob}
             onChecklistItemChange={handleChecklistItemChange}
             onPhotoSelected={handlePhotoSelected}
+            onMissedPhotoSaved={(taskId, note) => setSelectedJob(current => current?.id === selectedJobId ? {
+              ...current, checklist: current.checklist.map(item => item.id === taskId
+                ? { ...item, missed_photos: [...new Set([...(item.missed_photos ?? []), note])] } : item),
+            } : current)}
             onAddOnStatusChange={handleAddOnStatusChange}
             onStartReportReview={handleStartReportReview}
             onRequestReportChanges={handleRequestReportChanges}
@@ -2448,6 +2461,7 @@ export function App() {
             requestedWorkflow={fieldJobNavigation.requestedWorkflow}
             requestedWorkflowSignal={fieldJobNavigation.requestedWorkflowSignal}
           />
+          </Suspense>
         </div>
       </section>
       <MobileWorkspaceNavigation

@@ -59,6 +59,12 @@ pub enum ResourceReadResult<T> {
     Unavailable,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhotoCompletion {
+    Uploaded,
+    Rejected,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhotoProcessingJobRecord {
     pub id: String,
@@ -1010,7 +1016,7 @@ impl JobRepository {
         );
 
         if let Some(pool) = &self.pool {
-            if let Err(error) = postgres_write::create_photo_upload(
+            match postgres_write::create_photo_upload(
                 pool,
                 &job_id,
                 &request,
@@ -1022,8 +1028,12 @@ impl JobRepository {
             )
             .await
             {
-                tracing::error!(%error, job_id, photo_id, "persisted photo upload create failed");
-                return ResourceReadResult::Unavailable;
+                Ok(true) => {}
+                Ok(false) => return ResourceReadResult::NotFound,
+                Err(error) => {
+                    tracing::error!(%error, job_id, photo_id, "persisted photo upload create failed");
+                    return ResourceReadResult::Unavailable;
+                }
             }
         }
 
@@ -1040,7 +1050,7 @@ impl JobRepository {
         job_id: &str,
         photo_id: &str,
         metadata: PhotoUploadMetadata,
-    ) -> ResourceReadResult<String> {
+    ) -> ResourceReadResult<PhotoCompletion> {
         if let Some(pool) = &self.pool {
             let mut upload_metadata = metadata;
             let location = match postgres_read::photo_storage_location(pool, job_id, photo_id).await
@@ -1104,39 +1114,14 @@ impl JobRepository {
                             tracing::error!(%error, job_id, photo_id, "persisted photo rejection failed");
                             return ResourceReadResult::Unavailable;
                         }
-                        return ResourceReadResult::Loaded(format!(
-                            "Photo {photo_id} for job {job_id} has been rejected."
-                        ));
+                        return ResourceReadResult::Loaded(PhotoCompletion::Rejected);
                     }
-                    UploadedPhotoInspection::Unavailable => {
-                        if location.upload_mode == "s3-presigned"
-                            && location.thumbnail_object_key.is_some()
-                        {
-                            match postgres_write::queue_photo_processing_job(
-                                pool,
-                                job_id,
-                                photo_id,
-                                "thumbnail_generation",
-                                "storage_inspection_unavailable",
-                            )
-                            .await
-                            {
-                                Ok(Some(_)) => {}
-                                Ok(None) => {
-                                    tracing::error!(
-                                        job_id,
-                                        photo_id,
-                                        "photo inspection retry could not be queued"
-                                    );
-                                    return ResourceReadResult::Unavailable;
-                                }
-                                Err(error) => {
-                                    tracing::error!(%error, job_id, photo_id, "photo inspection retry persistence failed");
-                                    return ResourceReadResult::Unavailable;
-                                }
-                            }
-                        }
+                    UploadedPhotoInspection::Unavailable
+                        if location.upload_mode == "s3-presigned" =>
+                    {
+                        return ResourceReadResult::Unavailable;
                     }
+                    UploadedPhotoInspection::Unavailable => {}
                 }
             }
 
@@ -1149,9 +1134,7 @@ impl JobRepository {
             }
         }
 
-        ResourceReadResult::Loaded(format!(
-            "Photo {photo_id} for job {job_id} has been marked uploaded."
-        ))
+        ResourceReadResult::Loaded(PhotoCompletion::Uploaded)
     }
 
     #[allow(dead_code)]
@@ -1588,21 +1571,25 @@ fn seed_job_detail(id: String) -> JobDetail {
         completed_checklist_items: summary.completed_checklist_items,
         checklist: vec![
             ChecklistItem {
+                missed_photos: Vec::new(),
                 id: "before-photos".to_string(),
                 label: "Capture before photos".to_string(),
                 completed: summary.before_photos > 0,
             },
             ChecklistItem {
+                missed_photos: Vec::new(),
                 id: "yard-service".to_string(),
                 label: "Complete yard service".to_string(),
                 completed: yard_service_completed,
             },
             ChecklistItem {
+                missed_photos: Vec::new(),
                 id: "after-photos".to_string(),
                 label: "Capture after photos".to_string(),
                 completed: summary.after_photos > 0,
             },
             ChecklistItem {
+                missed_photos: Vec::new(),
                 id: "completion-notes".to_string(),
                 label: "Submit completion notes".to_string(),
                 completed: completion_notes_completed,

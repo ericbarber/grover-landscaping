@@ -64,6 +64,8 @@ pub struct JobDetail {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ChecklistItem {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub missed_photos: Vec<String>,
     pub id: String,
     pub label: String,
     pub completed: bool,
@@ -83,6 +85,7 @@ pub struct JobAddOn {
 
 #[derive(Debug, Deserialize)]
 pub struct PhotoUploadRequest {
+    pub checklist_item_id: Option<String>,
     pub file_name: String,
     pub content_type: String,
     pub photo_type: String,
@@ -108,6 +111,8 @@ pub struct PhotoUploadResponse {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct PhotoEvidence {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checklist_item_id: Option<String>,
     pub id: String,
     pub job_id: String,
     pub photo_type: String,

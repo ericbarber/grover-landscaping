@@ -77,7 +77,7 @@ use yardfolio_api::{
     db::{
         ChecklistWriteResult, CustomerPhotoErasureResult, CustomerPrivacyExportResult,
         DatabaseConfig, DispatchCustomerNotificationResult, JobAddOnStatusUpdate,
-        JobDispatchAssignmentResult, JobLifecycleWriteResult, JobRepository,
+        JobDispatchAssignmentResult, JobLifecycleWriteResult, JobRepository, PhotoCompletion,
         PhotoErasureDeletionHistoryFilter, PhotoErasureDeletionResolveResult,
         PhotoErasureDeletionRetryResult, PhotoProcessingHistoryFilter,
         PhotoProcessingResolveResult, PhotoProcessingRetryResult, ResourceOwnershipResult,
@@ -1290,6 +1290,7 @@ fn app_with_runtime(
         .route("/jobs/{id}/start", post(start_job))
         .route("/jobs/{id}/complete", post(complete_job))
         .route("/jobs/{id}/checklist/{item_id}", put(update_checklist_item))
+        .route("/jobs/{id}/checklist/{item_id}/missed-photo", post(record_missed_task_photo))
         .route("/jobs/{id}/photos", get(list_job_photos))
         .route("/jobs/{id}/photos/presign", post(create_local_photo_upload))
         .route("/jobs/{id}/photos/complete", post(complete_photo_upload))
@@ -10668,6 +10669,55 @@ async fn update_checklist_item(
     .into_response()
 }
 
+#[derive(serde::Deserialize)]
+struct MissedTaskPhotoRequest {
+    phase: String,
+    reason: String,
+}
+
+async fn record_missed_task_photo(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthPrincipal>,
+    Path((job, task)): Path<(String, String)>,
+    Json(request): Json<MissedTaskPhotoRequest>,
+) -> Response {
+    if let Err(response) =
+        require_job_organization_access(&state, &principal, &job, can_view_crew_route).await
+    {
+        return response.into_response();
+    }
+    let reason = request.reason.trim();
+    if !matches!(request.phase.as_str(), "before" | "after")
+        || !(1..=500).contains(&reason.chars().count())
+    {
+        return (
+            StatusCode::BAD_REQUEST,
+            "Choose before or after and give a reason of 1–500 characters.",
+        )
+            .into_response();
+    }
+    let Some(pool) = state.jobs.pool() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let result = sqlx::query("INSERT INTO missed_task_photos (job_id,checklist_item_id,phase,reason,recorded_by)
+        SELECT job_id,id,$3,$4,$5 FROM job_checklist_items WHERE job_id=$1 AND id=$2
+        AND EXISTS (SELECT 1 FROM task_photo_writers WHERE job_id=$1 AND user_id=$5)
+        ON CONFLICT (job_id,checklist_item_id,phase) DO UPDATE SET reason=EXCLUDED.reason
+        WHERE missed_task_photos.reason=EXCLUDED.reason AND missed_task_photos.recorded_by=EXCLUDED.recorded_by")
+        .bind(job).bind(task).bind(request.phase).bind(reason).bind(principal.subject).execute(&pool).await;
+    match result {
+        Ok(row) if row.rows_affected() == 1 => {
+            Json(serde_json::json!({"persisted":true})).into_response()
+        }
+        Ok(_) => (
+            StatusCode::CONFLICT,
+            "Check the task and its current photo record before retrying.",
+        )
+            .into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
 async fn create_local_photo_upload(
     State(state): State<Arc<AppState>>,
     Extension(principal): Extension<AuthPrincipal>,
@@ -10689,6 +10739,24 @@ async fn create_local_photo_upload(
             }),
         )
             .into_response();
+    }
+
+    if request.checklist_item_id.is_some() {
+        let Some(pool) = state.jobs.pool() else {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        };
+        match sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM task_photo_writers WHERE job_id=$1 AND user_id=$2)",
+        )
+        .bind(&id)
+        .bind(&principal.subject)
+        .fetch_one(&pool)
+        .await
+        {
+            Ok(true) => {}
+            Ok(false) => return StatusCode::FORBIDDEN.into_response(),
+            Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        }
     }
 
     match state.jobs.create_photo_upload(id, request).await {
@@ -10755,14 +10823,21 @@ async fn complete_photo_upload(
         .complete_photo_upload(&id, &request.photo_id, metadata)
         .await
     {
-        ResourceReadResult::Loaded(message) => (
+        ResourceReadResult::Loaded(PhotoCompletion::Uploaded) => (
             StatusCode::ACCEPTED,
             Json(ActionResponse {
                 status: "accepted",
-                message,
+                message: format!("Photo {} for job {id} has been marked uploaded.", request.photo_id),
             }),
         )
             .into_response(),
+        ResourceReadResult::Loaded(PhotoCompletion::Rejected) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(ErrorResponse {
+                error: "photo_image_rejected",
+                message: "This image could not be read. Take a new photo or choose another image for this task.".into(),
+            }),
+        ).into_response(),
         ResourceReadResult::NotFound => resource_not_found_response(
             "photo_upload_not_found",
             "The requested photo upload was not found.",

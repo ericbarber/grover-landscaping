@@ -277,8 +277,18 @@ pub async fn create_photo_upload(
     safe_file_name: &str,
     upload_mode: &str,
     thumbnail_object_key: Option<&str>,
-) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO job_photos (id, job_id, photo_type, file_name, content_type, object_key, upload_mode, thumbnail_object_key, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending') ON CONFLICT (id) DO UPDATE SET file_name = EXCLUDED.file_name, content_type = EXCLUDED.content_type, object_key = EXCLUDED.object_key, upload_mode = EXCLUDED.upload_mode, thumbnail_object_key = EXCLUDED.thumbnail_object_key")
+) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query(r#"
+        INSERT INTO job_photos (id, job_id, photo_type, file_name, content_type, object_key, upload_mode, thumbnail_object_key, status, checklist_item_id)
+        SELECT $1,$2,$3,$4,$5,$6,$7,$8,'pending',$9
+        WHERE $9::text IS NULL OR EXISTS (
+            SELECT 1 FROM job_checklist_items WHERE job_id = $2 AND id = $9
+        )
+        ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
+        WHERE job_photos.status IN ('pending','uploaded','processed') AND job_photos.job_id = EXCLUDED.job_id AND job_photos.photo_type = EXCLUDED.photo_type
+          AND job_photos.object_key = EXCLUDED.object_key
+          AND job_photos.checklist_item_id IS NOT DISTINCT FROM EXCLUDED.checklist_item_id
+        "#)
         .bind(photo_id)
         .bind(job_id)
         .bind(&request.photo_type)
@@ -287,10 +297,11 @@ pub async fn create_photo_upload(
         .bind(object_key)
         .bind(upload_mode)
         .bind(thumbnail_object_key)
+        .bind(&request.checklist_item_id)
         .execute(pool)
         .await?;
 
-    Ok(())
+    Ok(result.rows_affected() == 1)
 }
 
 pub async fn complete_photo_upload(
@@ -316,7 +327,14 @@ pub async fn complete_photo_upload(
     } else {
         "uploaded"
     };
-    let Some(row) = sqlx::query(
+    let mut transaction = pool.begin().await?;
+    let previous: String = sqlx::query_scalar(
+        "SELECT status FROM job_photos WHERE id=$1 AND job_id=$2 AND status IN ('pending','uploaded','processed') FOR UPDATE",
+    ).bind(photo_id).bind(job_id).fetch_one(&mut *transaction).await?;
+    if previous == "processed" || previous == photo_status {
+        return transaction.commit().await;
+    }
+    let row = sqlx::query(
         r#"
         UPDATE job_photos
         SET
@@ -341,26 +359,23 @@ pub async fn complete_photo_upload(
     .bind(metadata.image_height_px)
     .bind(metadata_source)
     .bind(photo_status)
-    .fetch_optional(pool)
-    .await?
-    else {
-        return Ok(());
-    };
+    .fetch_one(&mut *transaction)
+    .await?;
 
     let photo_type: String = row.get("photo_type");
-    if photo_type == "before" {
+    if previous == "pending" && photo_type == "before" {
         sqlx::query("UPDATE service_jobs SET before_photos = before_photos + 1, updated_at = now() WHERE id = $1")
             .bind(job_id)
-            .execute(pool)
+            .execute(&mut *transaction)
             .await?;
-    } else if photo_type == "after" {
+    } else if previous == "pending" && photo_type == "after" {
         sqlx::query("UPDATE service_jobs SET after_photos = after_photos + 1, updated_at = now() WHERE id = $1")
             .bind(job_id)
-            .execute(pool)
+            .execute(&mut *transaction)
             .await?;
     }
 
-    Ok(())
+    transaction.commit().await
 }
 
 pub async fn reject_photo_upload(

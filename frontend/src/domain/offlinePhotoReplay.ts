@@ -18,6 +18,7 @@ export interface OfflinePhotoReplayDependencies {
     file: File,
     photoType: PhotoUploadOfflineMutation['photoType'],
     clientMutationId: string,
+    taskId?: string,
   ) => Promise<PhotoUploadTicket>;
   upload: (ticket: PhotoUploadTicket, file: File) => Promise<void>;
   readMetadata: (file: File) => Promise<CompletePhotoUploadMetadata>;
@@ -42,6 +43,7 @@ export async function replayOfflinePhotoMutation(
     file,
     mutation.photoType,
     mutation.id,
+    ...(mutation.taskId ? [mutation.taskId] : []),
   );
   await dependencies.upload(ticket, file);
   const metadata = await dependencies.readMetadata(file);
