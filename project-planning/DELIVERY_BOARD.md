@@ -11,6 +11,10 @@ The customer selected commit `119dfb1a87429eea4d6d6941efe283831da5d8a2` as the a
 
 Future factory requests include task-linked before/after photos and missed captures, owner-requested tasks, provider invoicing and payment/past-due alerts, and company onboarding. Prior replay patches are reference implementations. Each request starts from the approved delivery line and keeps its own acceptance evidence.
 
+## Mobile notification release gate
+
+[GRV-MOB-001](../features/notification-center.md) is open. Deliver the inbox foundation first, then integrate the global bell, foreground banner and iPhone delivery. Close after the 13 physical-device checks have evidence. Grouping and additional delivery channels are future work.
+
 ## Delivery objective
 
 Reach a protected, observable pilot without slowing routine development. Keep

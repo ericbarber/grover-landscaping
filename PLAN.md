@@ -6,6 +6,10 @@ This file tracks what has been delivered, what is actively being built, what is 
 
 The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's first feature adds [job-complete notifications](docs/job-complete-notifications.md) on Home, with optional private phone alerts. Real handset receipt remains a pilot check.
 
+## December 8 mobile review
+
+[GRV-MOB-001](features/notification-center.md) is open at P1. The next notification slice is the persistent authorized inbox for completed visits. Physical iPhone delivery and all 13 launch acceptance checks await verification.
+
 ## Current Execution Snapshot
 
 The authoritative active queue is
