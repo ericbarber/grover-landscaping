@@ -527,3 +527,22 @@ test('every product-tour step stays within the selected persona', async ({ page 
     }
   }
 });
+
+test('a first-time mobile Safari visitor can tap Sign in without dismissing installation guidance', async ({ page, baseURL }, testInfo) => {
+  test.skip(testInfo.project.name !== 'webkit-mobile', 'Uses the iPhone touch profile.');
+  const origin = new URL(baseURL!).origin;
+  await page.route('**/auth/config', route => route.fulfill({
+    json: { mode: 'cognito', client_id: 'review', issuer_url: origin, login_domain: origin, local_reviewers: [] },
+  }));
+  await page.route('**/oauth2/authorize?**', route => route.fulfill({
+    contentType: 'text/html', body: '<label>Email <input type="email"></label>',
+  }));
+  await page.goto('/app');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(
+    new CustomEvent('yardfolio-service-worker-update', { detail: { waiting: {} } }),
+  ));
+  await expect(page.getByRole('button', { name: 'Update and reload' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
+  await expect(page.getByLabel('Email')).toBeVisible();
+});

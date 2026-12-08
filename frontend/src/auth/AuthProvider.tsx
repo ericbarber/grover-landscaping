@@ -14,9 +14,28 @@ import {
   type OrganizationMembership,
   type WorkspaceRolloutProjection,
 } from '../api/client';
-import { configureApiAuthentication } from '../api/authenticatedFetch';
+import { authenticatedFetch, configureApiAuthentication } from '../api/authenticatedFetch';
 
-type AuthMode = 'disabled' | 'local_review' | 'cognito';
+async function disconnectPhone() {
+  navigator.serviceWorker?.controller?.postMessage({type:'INBOX_BADGE',count:0,asOf:Date.now()});
+  if ('clearAppBadge' in navigator) await navigator.clearAppBadge().catch(() => {});
+  if (!('serviceWorker' in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+  const subscription = await registration?.pushManager?.getSubscription?.().catch(() => null);
+  const notices = await registration?.getNotifications?.().catch(() => []);
+  notices?.forEach(notice=>notice.close());
+  if (!subscription) return;
+  // Keep the old identity active for removal. Provider invalidation also works when the API is offline.
+  const local = subscription.unsubscribe();
+  const remote = authenticatedFetch(API_BASE_URL+'/me/phone-push', {
+    method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:subscription.endpoint}),
+    signal:AbortSignal.timeout(4000),
+  });
+  await Promise.allSettled([local,remote]);
+
+}
+
+type AuthMode = 'disabled' | 'local_review' | 'cognito' | 'local_oidc';
 export type AccessVerificationStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 export const LOCAL_DEVELOPMENT_USER_ID = 'local-development-user';
 export const LOCAL_REVIEWER_STORAGE_KEY = 'yardfolio.local-reviewer-id';
@@ -122,7 +141,7 @@ function createUserManager(config: RuntimeAuthConfig): UserManager {
     automaticSilentRenew: true,
     monitorSession: false,
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
-    metadata: {
+    metadata: config.mode === 'local_oidc' ? undefined : {
       issuer: issuerUrl,
       authorization_endpoint: `${loginDomain}/oauth2/authorize`,
       token_endpoint: `${loginDomain}/oauth2/token`,
@@ -290,14 +309,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async () => {
     if (!manager) return;
+    if (config?.mode === 'local_oidc') await disconnectPhone();
     await manager.signinRedirect({
       state: { returnTo: `${window.location.pathname}${window.location.search}` },
     });
-  }, [manager]);
+  }, [config, manager]);
 
   const signOut = useCallback(async () => {
     if (!manager || !config) return;
     const { clientId, loginDomain } = requireCognitoConfig(config);
+    await disconnectPhone();
+    if (config.mode === 'local_oidc') {
+      await manager.signoutRedirect({ post_logout_redirect_uri: window.location.origin + '/app' });
+      return;
+    }
     await manager.removeUser();
     const logoutUrl = new URL(`${loginDomain}/logout`);
     logoutUrl.searchParams.set('client_id', clientId);
@@ -327,8 +352,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const selectLocalReviewer = useCallback((reviewerId: string) => {
+  const selectLocalReviewer = useCallback(async (reviewerId: string) => {
     if (!localReviewers.some((reviewer) => reviewer.reviewer_id === reviewerId)) return;
+    await disconnectPhone();
     window.sessionStorage.setItem(LOCAL_REVIEWER_STORAGE_KEY, reviewerId);
     window.location.reload();
   }, [localReviewers]);

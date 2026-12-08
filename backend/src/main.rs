@@ -1,3 +1,4 @@
+mod inbox;
 mod phone_push;
 use axum::{
     extract::{Extension, Path, Query, State},
@@ -758,6 +759,9 @@ fn app_with_runtime(
     let frontend_service = ServeDir::new(frontend_dist);
 
     let mut router = Router::new()
+        .route("/me/notifications",get(inbox::list))
+        .route("/me/notifications/preferences",axum::routing::put(inbox::preferences))
+        .route("/me/notifications/{id}",get(inbox::detail).put(inbox::mark))
         .route("/me/completed-visits",get(completed_visit_notices))
         .route("/me/phone-push",get(phone_push::config).post(phone_push::subscribe).delete(phone_push::unsubscribe))
         .route("/me/phone-push/test",post(phone_push::test_push))

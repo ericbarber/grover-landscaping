@@ -4,6 +4,7 @@ use axum::{
     http::StatusCode,
     Json,
 };
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -40,7 +41,7 @@ impl Sender {
             client,
         })
     }
-    async fn send(&self, endpoint: &str) -> Result<StatusCode, ()> {
+    async fn send(&self, endpoint: &str, payload: Option<Vec<u8>>) -> Result<StatusCode, ()> {
         let url = push_url(endpoint).ok_or(())?;
         let exp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -53,18 +54,34 @@ impl Sender {
             &self.private,
         )
         .map_err(|_| ())?;
-        // A payloadless wake-up keeps property, billing and identity details off the lock screen.
-        self.client
+        let request = self
+            .client
             .post(url)
             .header("Authorization", format!("vapid t={jwt}, k={}", self.public))
-            .header("TTL", "3600")
-            .header("Content-Length", "0")
-            .send()
-            .await
-            .map(|r| r.status())
-            .map_err(|_| ())
+            .header("TTL", "3600");
+        let request = match payload {
+            Some(bytes) => request
+                .header("Content-Encoding", "aes128gcm")
+                .header("Content-Type", "application/octet-stream")
+                .body(bytes),
+            None => request.header("Content-Length", "0"),
+        };
+        request.send().await.map(|r| r.status()).map_err(|_| ())
     }
 }
+fn encrypted_notice(
+    public: &str,
+    secret: &str,
+    event: &str,
+    unread: i64,
+    as_of: i64,
+) -> Result<Vec<u8>, ()> {
+    let public = URL_SAFE_NO_PAD.decode(public).map_err(|_| ())?;
+    let secret = URL_SAFE_NO_PAD.decode(secret).map_err(|_| ())?;
+    let data = json!({"event":event,"unread":unread,"as_of":as_of}).to_string();
+    ece::encrypt(&public, &secret, data.as_bytes()).map_err(|_| ())
+}
+
 fn push_url(endpoint: &str) -> Option<reqwest::Url> {
     let url = reqwest::Url::parse(endpoint).ok()?;
     let host = url.host_str()?;
@@ -89,6 +106,8 @@ pub async fn config() -> Json<Value> {
 #[derive(Deserialize)]
 pub struct Device {
     endpoint: String,
+    client_key: Option<String>,
+    auth_secret: Option<String>,
 }
 pub async fn subscribe(
     State(state): State<Arc<AppState>>,
@@ -100,8 +119,19 @@ pub async fn subscribe(
     }
     push_url(&device.endpoint).ok_or(StatusCode::BAD_REQUEST)?;
     let pool = state.jobs.pool().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let result=sqlx::query("INSERT INTO phone_push_subscriptions(actor,endpoint) VALUES($1,$2) ON CONFLICT(endpoint) DO UPDATE SET actor=excluded.actor WHERE phone_push_subscriptions.actor=excluded.actor")
-        .bind(actor.subject).bind(device.endpoint).execute(&pool).await.map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?;
+    if device.client_key.is_some() || device.auth_secret.is_some() {
+        let public = URL_SAFE_NO_PAD
+            .decode(device.client_key.as_deref().unwrap_or(""))
+            .map_err(|_| StatusCode::BAD_REQUEST)?;
+        let secret = URL_SAFE_NO_PAD
+            .decode(device.auth_secret.as_deref().unwrap_or(""))
+            .map_err(|_| StatusCode::BAD_REQUEST)?;
+        if public.len() != 65 || public.first() != Some(&4) || secret.len() != 16 {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+    }
+    let result=sqlx::query("INSERT INTO phone_push_subscriptions(actor,endpoint,client_key,auth_secret) VALUES($1,$2,$3,$4) ON CONFLICT(endpoint) DO UPDATE SET client_key=COALESCE(excluded.client_key,phone_push_subscriptions.client_key),auth_secret=COALESCE(excluded.auth_secret,phone_push_subscriptions.auth_secret) WHERE phone_push_subscriptions.actor=excluded.actor")
+        .bind(actor.subject).bind(device.endpoint).bind(device.client_key).bind(device.auth_secret).execute(&pool).await.map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?;
     if result.rows_affected() == 0 {
         return Err(StatusCode::CONFLICT);
     }
@@ -128,11 +158,24 @@ pub async fn test_push(
 ) -> Result<StatusCode, StatusCode> {
     let sender = Sender::configured().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
     let pool = state.jobs.pool().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let r=sqlx::query("UPDATE phone_push_subscriptions SET last_test_at=now() WHERE actor=$1 AND endpoint=$2 AND (last_test_at IS NULL OR last_test_at<now()-interval '1 minute')").bind(actor.subject).bind(&device.endpoint).execute(&pool).await.map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?;
-    if r.rows_affected() == 0 {
-        return Err(StatusCode::TOO_MANY_REQUESTS);
-    }
-    match sender.send(&device.endpoint).await {
+    let row = sqlx::query(r#"UPDATE phone_push_subscriptions s SET last_test_at=now()
+        WHERE actor=$1 AND endpoint=$2 AND (last_test_at IS NULL OR last_test_at<now()-interval '1 minute')
+        RETURNING client_key,auth_secret,floor(extract(epoch FROM statement_timestamp())*1000)::bigint AS as_of,
+        (SELECT count(*) FROM notification_inbox i WHERE i.actor=s.actor AND NOT EXISTS
+        (SELECT 1 FROM notification_reads r WHERE r.actor=i.actor AND r.event_id=i.id)) AS unread"#)
+        .bind(actor.subject).bind(&device.endpoint).fetch_optional(&pool).await
+        .map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?.ok_or(StatusCode::TOO_MANY_REQUESTS)?;
+    let payload = match (
+        row.get::<Option<String>, _>("client_key"),
+        row.get::<Option<String>, _>("auth_secret"),
+    ) {
+        (Some(key), Some(auth)) => Some(
+            encrypted_notice(&key, &auth, "inbox", row.get("unread"), row.get("as_of"))
+                .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?,
+        ),
+        _ => None,
+    };
+    match sender.send(&device.endpoint, payload).await {
         Ok(status) if status.is_success() => Ok(StatusCode::ACCEPTED),
         _ => Err(StatusCode::BAD_GATEWAY),
     }
@@ -151,21 +194,78 @@ pub fn start(pool: PgPool) {
     });
 }
 async fn cycle(pool: &PgPool, sender: &Sender) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO phone_push_deliveries(subscription_id,event_key) SELECT DISTINCT s.id,f.event_key FROM phone_push_subscriptions s JOIN job_completion_feed f ON f.actor=s.actor WHERE f.occurred_at>=s.enabled_at ON CONFLICT DO NOTHING").execute(pool).await?;
+    // Capture opt-outs as terminal so enabling a category cannot revive old alerts.
+    sqlx::query(
+        r#"INSERT INTO phone_push_deliveries(subscription_id,event_key,suppressed)
+        SELECT DISTINCT s.id,f.id,NOT CASE f.category
+          WHEN 'assignment' THEN COALESCE(p.assignment,true)
+          WHEN 'schedule' THEN COALESCE(p.schedule,true)
+          ELSE COALESCE(p.completion,true) END
+        FROM phone_push_subscriptions s JOIN notification_inbox f ON f.actor=s.actor
+        LEFT JOIN notification_phone_preferences p ON p.actor=s.actor
+        WHERE f.occurred_at>=s.enabled_at ON CONFLICT DO NOTHING"#,
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query(r#"UPDATE phone_push_deliveries d SET suppressed=true
+        FROM phone_push_subscriptions s WHERE d.subscription_id=s.id AND NOT d.delivered AND NOT d.suppressed
+        AND (NOT EXISTS (SELECT 1 FROM notification_inbox i WHERE i.actor=s.actor AND i.id=d.event_key)
+          OR EXISTS(SELECT 1 FROM notification_reads r WHERE r.actor=s.actor AND r.event_id=d.event_key)
+          OR EXISTS(SELECT 1 FROM notification_inbox f JOIN notification_phone_preferences p ON p.actor=f.actor
+            WHERE f.actor=s.actor AND f.id=d.event_key AND NOT CASE f.category WHEN 'assignment' THEN p.assignment
+            WHEN 'schedule' THEN p.schedule ELSE p.completion END))"#).execute(pool).await?;
     for _ in 0..50 {
         let mut tx = pool.begin().await?;
-        let row=sqlx::query("SELECT s.id,s.endpoint,d.event_key FROM phone_push_deliveries d JOIN phone_push_subscriptions s ON s.id=d.subscription_id WHERE NOT d.delivered AND d.retry_at<=now() AND EXISTS(SELECT 1 FROM job_completion_feed f WHERE f.actor=s.actor AND f.event_key=d.event_key) ORDER BY d.retry_at LIMIT 1 FOR UPDATE OF d SKIP LOCKED").fetch_optional(&mut *tx).await?;
+        let row=sqlx::query(r#"SELECT s.id,s.endpoint,s.client_key,s.auth_secret,d.event_key, floor(extract(epoch FROM statement_timestamp())*1000)::bigint AS as_of,
+            (SELECT count(*) FROM notification_inbox i WHERE i.actor=s.actor AND NOT EXISTS
+              (SELECT 1 FROM notification_reads r WHERE r.actor=i.actor AND r.event_id=i.id)) AS unread
+            FROM phone_push_deliveries d JOIN phone_push_subscriptions s ON s.id=d.subscription_id
+            JOIN notification_inbox f ON f.actor=s.actor AND f.id=d.event_key
+            LEFT JOIN notification_phone_preferences p ON p.actor=s.actor
+            WHERE NOT d.delivered AND NOT d.suppressed AND d.retry_at<=now() AND
+              CASE f.category WHEN 'assignment' THEN COALESCE(p.assignment,true) WHEN 'schedule' THEN COALESCE(p.schedule,true) ELSE COALESCE(p.completion,true) END
+            AND (p.quiet_start IS NULL OR CASE WHEN p.quiet_start < p.quiet_end
+              THEN (now() AT TIME ZONE p.zone)::time NOT BETWEEN p.quiet_start AND p.quiet_end
+              ELSE (now() AT TIME ZONE p.zone)::time BETWEEN p.quiet_end AND p.quiet_start END)
+            ORDER BY d.retry_at LIMIT 1 FOR UPDATE OF d,s SKIP LOCKED"#).fetch_optional(&mut *tx).await?;
         let Some(row) = row else { break };
         let id: i64 = row.get("id");
-        let status = sender.send(row.get("endpoint")).await.ok();
+        let event: String = row.get("event_key");
+        let started = std::time::Instant::now();
+        let status = match (
+            row.get::<Option<String>, _>("client_key"),
+            row.get::<Option<String>, _>("auth_secret"),
+        ) {
+            (Some(key), Some(auth)) => {
+                match encrypted_notice(&key, &auth, &event, row.get("unread"), row.get("as_of")) {
+                    Ok(payload) => sender.send(row.get("endpoint"), Some(payload)).await.ok(),
+                    Err(()) => Some(StatusCode::UNPROCESSABLE_ENTITY),
+                }
+            }
+            // Already-enrolled devices get the generic alert until they refresh their registration.
+            (None, None) => sender.send(row.get("endpoint"), None).await.ok(),
+            _ => Some(StatusCode::UNPROCESSABLE_ENTITY),
+        };
+        tracing::info!(outcome=?status.map(|s|s.as_u16()), latency_ms=started.elapsed().as_millis() as u64,"Phone push service response");
         if matches!(status, Some(StatusCode::GONE | StatusCode::NOT_FOUND)) {
             sqlx::query("DELETE FROM phone_push_subscriptions WHERE id=$1")
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
         } else {
-            sqlx::query("UPDATE phone_push_deliveries SET delivered=$3,retry_at=now()+interval '5 minutes' WHERE subscription_id=$1 AND event_key=$2")
-                .bind(id).bind(row.get::<String,_>("event_key")).bind(status.is_some_and(|s|s.is_success())).execute(&mut *tx).await?;
+            let accepted = status.is_some_and(|s| s.is_success());
+            let retryable = status.is_none_or(|s| {
+                s.is_server_error()
+                    || matches!(
+                        s,
+                        StatusCode::TOO_MANY_REQUESTS | StatusCode::REQUEST_TIMEOUT
+                    )
+            });
+            sqlx::query("UPDATE phone_push_deliveries SET delivered=$3,accepted_at=CASE WHEN $3 THEN now() ELSE NULL END,
+                suppressed=$4,last_http_status=$5,attempts=attempts+1,
+                retry_at=now()+(interval '1 minute' * (1 << least(attempts,6))) WHERE subscription_id=$1 AND event_key=$2")
+                .bind(id).bind(&event).bind(accepted).bind(!accepted && !retryable).bind(status.map(|s|i32::from(s.as_u16())))
+                .execute(&mut *tx).await?;
         }
         tx.commit().await?;
     }
@@ -174,6 +274,19 @@ async fn cycle(pool: &PgPool, sender: &Sender) -> Result<(), sqlx::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn notice_round_trip_contains_only_the_destination_and_badge_state() {
+        let (receiver, secret) = ece::generate_keypair_and_auth_secret().unwrap();
+        let public = URL_SAFE_NO_PAD.encode(receiver.pub_as_raw().unwrap());
+        let encrypted =
+            encrypted_notice(&public, &URL_SAFE_NO_PAD.encode(secret), "event", 3, 100).unwrap();
+        let plain = ece::decrypt(&receiver.raw_components().unwrap(), &secret, &encrypted).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&plain).unwrap(),
+            json!({"event":"event","unread":3,"as_of":100})
+        );
+        assert!(encrypted_notice("bad", "bad", "event", 1, 2).is_err());
+    }
     #[test]
     fn only_phone_push_origins_are_accepted() {
         assert!(push_url("https://fcm.googleapis.com/fcm/send/example").is_some());

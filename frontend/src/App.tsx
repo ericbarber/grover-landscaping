@@ -811,7 +811,7 @@ export function App() {
     photoMutations: offlinePhotoMutations,
   });
   const canUseManagerTools = workspaceGuidance.managerTools && workspaceSurfaces.management;
-  const hostedSignOut = auth.authMode === 'cognito'
+  const hostedSignOut = (auth.authMode === 'cognito' || auth.authMode === 'local_oidc')
     ? () => void auth.signOut()
     : undefined;
   const enabledManagerTools = useMemo(() => new Set(
@@ -1697,12 +1697,12 @@ export function App() {
   }
 
   return (
-    <main className="authenticated-workspace-shell min-h-screen overflow-x-hidden bg-bone text-ink md:pl-24 lg:pl-60">
+    <main className="authenticated-workspace-shell min-h-screen overflow-x-clip bg-bone text-ink md:pl-24 lg:pl-60">
       <DesktopWorkspaceNavigation
         activePersonaId={activePersona.id}
         activeView={mobileView}
         availablePersonas={availablePersonas}
-        hasEnvironmentBanner={auth.authMode !== 'cognito'}
+        hasEnvironmentBanner={(auth.authMode !== 'cognito' && auth.authMode !== 'local_oidc')}
         hasSelectedJob={Boolean(selectedJobId)}
         navigationItems={activePersona.navigation}
         onChange={(view) => {

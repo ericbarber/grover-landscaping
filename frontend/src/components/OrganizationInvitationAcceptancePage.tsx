@@ -9,7 +9,7 @@ import { APP_DISPLAY_NAME } from '../appIdentity';
 
 export function OrganizationInvitationAcceptancePage({ token }: { token: string }) {
   const auth = useAuth();
-  const identityReady = auth.authMode !== 'cognito' || Boolean(auth.verifiedEmail);
+  const identityReady = (auth.authMode !== 'cognito' && auth.authMode !== 'local_oidc') || Boolean(auth.verifiedEmail);
   const [accepted, setAccepted] = useState<OrganizationInvitationAcceptance | null>(null);
   const [isAccepting, setIsAccepting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function OrganizationInvitationAcceptancePage({ token }: { token: string 
               <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
                 Signed in as {auth.verifiedEmail}
               </p>
-            ) : auth.authMode === 'cognito' ? (
+            ) : (auth.authMode === 'cognito' || auth.authMode === 'local_oidc') ? (
               <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="alert">
                 This access token does not include a verified email. Sign out and use an invited
                 account whose Cognito access token includes verified email claims.

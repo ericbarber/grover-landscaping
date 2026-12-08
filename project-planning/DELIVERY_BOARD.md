@@ -13,7 +13,7 @@ Future factory requests include task-linked before/after photos and missed captu
 
 ## Mobile notification release gate
 
-[GRV-MOB-001](../features/notification-center.md) is open. Deliver the inbox foundation first, then integrate the global bell, foreground banner and iPhone delivery. Close after the 13 physical-device checks have evidence. Grouping and additional delivery channels are future work.
+[GRV-MOB-001](../features/notification-center.md) is open. The notification center and shared header are in local device review; use the [handoff regression register](../docs/mobile-notification-handoff.md) for GRV-MOB-001 and GRV-MOB-002. Close after the 13 physical-device checks have evidence. Grouping and additional delivery channels are future work.
 
 ## Delivery objective
 

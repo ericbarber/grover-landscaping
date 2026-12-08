@@ -1,3 +1,4 @@
+import { NotificationBell } from './NotificationCenter';
 import { useEffect, useRef } from 'react';
 import type {
   WorkspacePersona,
@@ -150,25 +151,11 @@ export function MobileWorkspaceHeader({
   const context = mobileWorkspaceContext(input);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-paper/95 px-4 py-3 shadow-yardfolio-sm backdrop-blur lg:hidden">
+    <>
+    <header className="sticky top-0 z-30 border-b border-emerald-900 bg-forest px-4 py-2 text-paper lg:hidden">
       <div className="mx-auto flex max-w-lg items-center gap-3">
-        {input.view === 'job' ? (
-          <button
-            aria-label="Back to assigned jobs"
-            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-slate-300 bg-paper text-xl font-bold text-slate-800"
-            onClick={onBackToJobs}
-            type="button"
-          >
-            <WorkspaceIcon className="size-5" name="back" />
-          </button>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-emerald-700">
-            {context.eyebrow}
-          </p>
-          <h1 className="truncate text-lg font-black text-slate-950">{context.title}</h1>
-          <p className="truncate text-xs text-slate-600">{context.detail}</p>
-        </div>
+        <div className="min-w-0 flex-1"><ProductBrand className="text-sand" /></div>
+        <NotificationBell />
         {onSignOut ? (
           <details className="group relative shrink-0">
             <summary
@@ -177,7 +164,7 @@ export function MobileWorkspaceHeader({
             >
               {signedInName.trim().slice(0, 1).toUpperCase() || 'A'}
             </summary>
-            <div className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 rounded-xl border border-slate-200 bg-paper p-3 text-left shadow-yardfolio-md">
+            <div className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 rounded-xl border border-slate-200 bg-paper p-3 text-left text-forest shadow-yardfolio-md">
               <p className="truncate text-sm font-black text-slate-900">{signedInName}</p>
               <p className="mt-1 truncate text-xs text-slate-500">{input.personaLabel}</p>
               {availablePersonas.length > 1 ? (
@@ -217,13 +204,35 @@ export function MobileWorkspaceHeader({
             </select>
           </label>
         ) : (
-          <span className="max-w-28 shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-right text-[0.65rem] text-slate-600">
-            <span className="block truncate font-bold text-slate-800">{signedInName}</span>
-            <span className="block truncate">{input.personaLabel}</span>
-          </span>
+          <details className="group relative shrink-0">
+            <summary aria-label="Account details" className="grid size-11 cursor-pointer list-none place-items-center rounded-full bg-paper font-bold text-forest [&::-webkit-details-marker]:hidden">
+              {signedInName.trim().slice(0,1)}
+            </summary>
+            <div className="absolute right-0 z-50 w-52 rounded-xl bg-paper p-3 text-sm text-forest shadow-yardfolio-md">
+              <p className="font-bold">{signedInName}</p><p>{input.personaLabel}</p>
+            </div>
+          </details>
         )}
       </div>
     </header>
+    <section aria-label="Workspace overview" className="flex items-center gap-3 border-b border-slate-200 bg-paper px-4 py-3 text-forest lg:hidden">
+        {input.view === 'job' ? (
+          <button
+            aria-label="Back to assigned jobs"
+            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-slate-300 bg-paper text-xl font-bold text-slate-800"
+            onClick={onBackToJobs}
+            type="button"
+          >
+            <WorkspaceIcon className="size-5" name="back" />
+          </button>
+        ) : null}
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-emerald-700">{context.eyebrow}</p>
+        <h1 className="break-words text-xl font-black">{context.title}</h1>
+        <p className="break-words text-sm">{context.detail}</p>
+      </div>
+    </section>
+    </>
   );
 }
 
@@ -259,7 +268,7 @@ export function DesktopWorkspaceNavigation({
 }: DesktopWorkspaceNavigationProps) {
   return (
     <aside className={`fixed bottom-0 left-0 z-30 hidden w-60 flex-col bg-forest px-5 py-8 text-white shadow-yardfolio-md lg:flex ${hasEnvironmentBanner ? 'top-[3.25rem]' : 'top-0'}`}>
-      <ProductBrand className="text-sand" />
+      <div className="flex items-center justify-between"><ProductBrand className="text-sand" /><NotificationBell /></div>
       <p className="mt-5 text-[0.68rem] font-black uppercase tracking-[0.16em] text-emerald-200">
         {personaLabel}
       </p>
@@ -351,7 +360,7 @@ export function MobileWorkspaceNavigation({
   return (
     <nav
       aria-label="Mobile workspace"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-paper/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,47,40,0.10)] backdrop-blur md:inset-y-0 md:left-0 md:right-auto md:w-24 md:border-r md:border-t-0 md:px-2 md:py-24 md:shadow-yardfolio-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-paper px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,47,40,0.10)] md:inset-y-0 md:left-0 md:right-auto md:w-24 md:border-r md:border-t-0 md:px-2 md:py-24 md:shadow-yardfolio-md lg:hidden"
       data-mobile-workspace-navigation
       ref={navigationRef}
     >

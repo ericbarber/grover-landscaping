@@ -19,10 +19,12 @@ function storage(values: Record<string, string> = {}): Storage {
 
 function installBrowserGlobals({
   ios = true,
+  agent,
   standalone = false,
   localValues = {},
 }: {
   ios?: boolean;
+  agent?: string;
   standalone?: boolean;
   localValues?: Record<string, string>;
 } = {}) {
@@ -34,7 +36,7 @@ function installBrowserGlobals({
   vi.stubGlobal('navigator', {
     maxTouchPoints: ios ? 5 : 0,
     standalone,
-    userAgent: ios ? 'Mozilla/5.0 (iPhone)' : 'Mozilla/5.0 (Linux; Android 15)',
+    userAgent: agent ?? (ios ? 'Mozilla/5.0 (iPhone)' : 'Mozilla/5.0 (Linux; Android 15)'),
   });
 }
 
@@ -56,12 +58,26 @@ describe('InstallAppBanner', () => {
 
     const markup = renderToStaticMarkup(<InstallAppBanner />);
 
-    expect(markup).toContain('Install Grover Field');
+    expect(markup).toContain('Save Grover Field');
     expect(markup).toContain('Add to Home Screen');
     expect(markup).toContain('I’ve saved it');
-    expect(markup).toContain('Remind me later');
-    expect(markup).toContain('Reminders wait seven days.');
+    expect(markup).toContain('Remind me in a week');
+    expect(markup).toContain('Open as Web App');
+    expect(markup).toContain('Edit Actions');
     expect(markup).not.toContain('Not now');
+  });
+
+  it.each([
+    ['Android 15; Firefox', 'Add to Home Screen'],
+    ['Android 15; DuckDuckGo', 'bookmark Grover'],
+    ['Windows NT; Firefox', 'taskbar'],
+    ['Macintosh; Safari', 'Add to Dock'],
+    ['Linux x86_64; Chrome', 'Install page as app'],
+  ])('offers platform instructions for %s', (agent, instruction) => {
+    installBrowserGlobals({ ios: false, agent });
+    const markup = renderToStaticMarkup(<InstallAppBanner />);
+    expect(markup).toContain(instruction);
+    expect(markup).not.toContain('In Safari, Chrome, Firefox or DuckDuckGo');
   });
 
   it('stays hidden while a saved reminder is still in the future', () => {

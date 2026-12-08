@@ -1,0 +1,72 @@
+/* Use the same-origin Grover assets and the application's forest and paper palette. */
+html.login-pf {
+  background: #0f2f28;
+}
+.login-pf body {
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  color: #17342d;
+  background: linear-gradient(120deg, rgb(15 47 40 / 86%), rgb(15 47 40 / 55%)),
+    url("/brand/yardfolio-landscape-home-hero.webp") center / cover;
+  font: 1rem/1.5 Inter, "Segoe UI", Arial, sans-serif;
+}
+.login-pf-page {
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 10vh, 6rem) 1rem 2rem;
+}
+.login-pf-page #kc-header {
+  margin: 0 0 1.25rem;
+  color: #fffdf8;
+  text-align: left;
+}
+#kc-header #kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: 0;
+  color: inherit;
+  font: bold 2rem/1.2 Georgia, serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#kc-header-wrapper::before {
+  content: "";
+  width: 2.5rem;
+  height: 2.5rem;
+  background: url("/app-icon.svg") center / contain no-repeat;
+}
+.login-pf-page .card-pf {
+  margin: 0;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  color: #17342d;
+  background: #fffdf8;
+  border: 0;
+  border-radius: 1.25rem;
+  box-shadow: 0 20px 52px rgb(15 47 40 / 20%);
+}
+.login-pf-page .login-pf-header { margin-bottom: 1.5rem; text-align: left; }
+#kc-page-title { margin: 0; color: #0f2f28; font: bold clamp(1.6rem, 6vw, 2rem)/1.2 Georgia, serif; }
+#kc-form .pf-c-form__label { margin-bottom: .375rem; color: #17342d; font-weight: 600; }
+#kc-form .pf-c-form-control, #kc-form .pf-m-control {
+  min-height: 3rem;
+  border: 1px solid #819489;
+  border-radius: .625rem;
+  background: white;
+  color: #17342d;
+  font-size: 1rem;
+}
+#kc-form .pf-c-input-group input { min-width: 0; border-radius: .625rem 0 0 .625rem; }
+#kc-form .pf-c-input-group button { min-width: 2.75rem; border-radius: 0 .625rem .625rem 0; }
+#kc-form .pf-c-button::after { border: none; }
+#kc-login {
+  min-height: 3rem;
+  border-radius: .625rem;
+  background: #24594a;
+  color: white;
+  font-size: 1rem;
+  font-weight: 700;
+}
+#kc-login:hover { background: #173f35; }
+.login-pf-page :is(button, input, a):focus-visible { outline: 3px solid #467a68; outline-offset: 2px; }

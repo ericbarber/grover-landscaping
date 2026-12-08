@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
+import { HomeScreenGuide, inHomeScreenApp } from './HomeScreenGuide';
 import { authenticatedFetch } from '../api/authenticatedFetch';
+import { APP_DISPLAY_NAME } from '../appIdentity';
 import { API_BASE_URL } from '../api/baseUrl';
 
 type Alert = { id: string; property: string; completed_at: string };
 
-async function deviceRequest(path: string, method: string, endpoint: string) {
+async function deviceRequest(path: string, method: string, endpoint: string, keys?: Record<string, string>) {
   const response = await authenticatedFetch(API_BASE_URL + path, {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint }),
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint, client_key: keys?.p256dh, auth_secret: keys?.auth }),
   });
   if (!response.ok) throw new Error(response.status === 429 ? 'Enable this device first, then allow one minute between tests.' : 'The server could not complete the phone notification request.');
 }
 
-function PhoneAlerts() {
+export function PhoneAlerts() {
   const secure = window.isSecureContext;
   const supported = secure && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
   const [message, setMessage] = useState('');
+  const [permission,setPermission] = useState(() => supported ? Notification.permission : 'default');
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -34,20 +37,22 @@ function PhoneAlerts() {
   async function act(action: 'preview' | 'enable' | 'test' | 'disable') {
     setBusy(true);
     try {
-      if ((action === 'preview' || action === 'enable') && await Notification.requestPermission() !== 'granted') {
-        throw new Error('Allow notifications in your browser or device settings to continue.');
+      if (action === 'preview' || action === 'enable') {
+        const result = await Notification.requestPermission();
+        setPermission(result);
+        if (result !== 'granted') throw new Error('Phone alerts are off. You can still read every update in Notifications.');
       }
       await navigator.serviceWorker.register('/sw.js');
       const reg = await navigator.serviceWorker.ready;
       if (action === 'preview') {
-        await reg.showNotification('Grover notification preview', { body: 'This device can display yard care alerts.', tag: 'grover-preview', icon: '/app-icon-192.png' });
+        await reg.showNotification(`${APP_DISPLAY_NAME} notification preview`, { body: 'This device can display yard care alerts.', tag: 'grover-preview', icon: '/app-icon-192.png' });
         setMessage('Device preview requested. Check your notification center.');
       } else {
         let subscription = await reg.pushManager.getSubscription();
         if (action === 'enable') {
           const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
           subscription ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
-          await deviceRequest('/me/phone-push', 'POST', subscription.endpoint);
+          await deviceRequest('/me/phone-push', 'POST', subscription.endpoint, subscription.toJSON().keys);
           setSubscribed(true);
           setMessage('Phone alerts enabled for this account.');
         } else if (subscription && action === 'disable') {
@@ -57,7 +62,7 @@ function PhoneAlerts() {
           setMessage('Phone alerts turned off on this device.');
         } else if (subscription) {
           await deviceRequest('/me/phone-push/test', 'POST', subscription.endpoint);
-          setMessage('The push service accepted the test. Check your notification center.');
+          setMessage('Test alert sent. Supported app icons show your unread inbox count. A test alert adds no new message.');
         } else { setSubscribed(false); setMessage('Enable phone alerts first.'); }
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to update phone alerts.'); }
@@ -65,11 +70,13 @@ function PhoneAlerts() {
   }
   return <details className="mt-4">
     <summary className="min-h-11 cursor-pointer font-bold">Phone notifications</summary>
-    {!secure ? <p>Open Grover over trusted HTTPS to enable phone alerts.</p> : !supported ? <p>On iPhone, add Grover to your Home Screen and open it there. Use a browser that supports Web Push.</p> : <>
-      <p className="text-sm">Phone alerts keep visit details private until you open Grover.</p>
+    {!inHomeScreenApp() && <HomeScreenGuide />}
+    {!secure ? <p>Ask your team for the secure {APP_DISPLAY_NAME} link, then open Notifications to enable alerts.</p> : !supported ? <p>This browser session doesn’t support push alerts. You can still read your updates in the inbox.</p> : <>
+      <p className="text-sm">Get a private alert when your crew finishes a visit or you receive an assignment.</p>
+      {permission==='denied' && <p>Notifications are blocked on this device. Allow alerts in your device or browser settings, then reopen the app.</p>}
       <div className="mt-2 flex flex-wrap gap-2">
-        <button disabled={busy} onClick={() => void act('preview')} className="yardfolio-button-secondary">Preview on this device</button>
-        {key && <button disabled={busy} onClick={() => void act('enable')} className="yardfolio-button-primary">Enable phone alerts</button>}
+        <button disabled={busy || permission==='denied'} onClick={() => void act('preview')} className="yardfolio-button-secondary">Preview on this device</button>
+        {key && <button disabled={busy || permission==='denied'} onClick={() => void act('enable')} className="yardfolio-button-primary">Enable phone alerts</button>}
         {key && subscribed && <button disabled={busy} onClick={() => void act('test')} className="yardfolio-button-secondary">Send test push</button>}
         {subscribed && <button disabled={busy} onClick={() => void act('disable')} className="yardfolio-button-secondary">Turn off phone alerts</button>}
       </div>
@@ -101,12 +108,11 @@ export function CompletedVisitAlerts() {
   }, [revision]);
   return <section aria-label="Completed visits" className="mt-4 rounded-2xl border border-emerald-200 bg-white p-5 text-forest">
     <h2 className="text-xl font-bold">Completed visits</h2>
-    <PhoneAlerts />
     <p role="status">{state || (rows.length === 1 ? "1 completed visit" : rows.length + " completed visits")}</p>
     {state.includes('unavailable') && <button className="yardfolio-button-secondary" onClick={() => setRevision(v => v + 1)}>Retry alerts</button>}
     <ul className="divide-y">{rows.map(row => <li className="py-2" key={row.id}>
       <strong>Job completed</strong> · {row.property}
-      <small className="block">{new Date(row.completed_at).toLocaleString()}</small>
+      <small className="block">{new Date(row.completed_at).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'})}</small>
     </li>)}</ul>
   </section>;
 }
