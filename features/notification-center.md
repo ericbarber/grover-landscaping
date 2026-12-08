@@ -53,4 +53,4 @@ Use an installed Home Screen app on trusted HTTPS, a disposable assigned visit, 
 - [ ] Sign-out prevents subsequent unauthorized delivery.
 - [ ] VoiceOver identifies the controls, unread state and updates without stealing focus.
 
-Phone access to the seeded preview was confirmed December 8. The review's reported 14 new cases and 38 cumulative cases refer to the external review package. Its archive, individual case inventory and original handset capture have not been verified here.
+Phone access was confirmed December 8. The handoff is asset revision v2, review baseline v0.3, with 24 baseline cases, 14 notification cases and six header cases. Both original handset screenshots and all supplied design checksums were verified during intake. The [implementation register](../docs/mobile-notification-handoff.md) records engineering coverage and the remaining physical checks.

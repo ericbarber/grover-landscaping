@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yardfolio-field-shell-v1';
+const CACHE_NAME = 'yardfolio-field-shell-v2';
 const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/app-icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -20,7 +20,24 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Serialize badge writes so an older delivery cannot restore an already-read count.
+let badgeQueue = Promise.resolve();
+function reconcileBadge(count, asOf) {
+  if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(asOf) || !self.navigator.setAppBadge) return Promise.resolve();
+  badgeQueue = badgeQueue.catch(() => {}).then(async () => {
+    const cache = await caches.open('grover-badge-state');
+    const key = '/__grover_badge_clock';
+    const previous = await cache.match(key);
+    if (previous && Number(await previous.text()) > asOf) return;
+    if (count) await self.navigator.setAppBadge(count);
+    else await self.navigator.clearAppBadge();
+    await cache.put(key,new Response(String(asOf)));
+  });
+  return badgeQueue.catch(() => {});
+}
+
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'INBOX_BADGE') event.waitUntil(reconcileBadge(event.data.count,event.data.asOf));
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
@@ -66,14 +83,33 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('push', event => {
-  event.waitUntil(self.registration.showNotification('Grover visit update', {
-    body: 'Open Grover to check completed visits.',
+  let payload;
+  try { payload = event.data?.json(); } catch { /* Older subscriptions use a generic update. */ }
+  const id = typeof payload?.event === 'string' && /^[0-9a-f-]{36}$/i.test(payload.event) ? payload.event : 'inbox';
+  const notification = self.registration.showNotification('Grover visit update', {
+    body: 'Open Grover to see your visit update.',
     icon: '/app-icon-192.png',
-    tag: 'grover-visit-alerts',
-  }));
+    tag: 'grover-' + id,
+    data: { id },
+  });
+  const badge = reconcileBadge(payload?.unread,payload?.as_of);
+  const refresh = self.clients.matchAll({type:'window'}).then(clients =>
+    clients.forEach(client=>client.postMessage({type:'GROVER_ACTIVITY'})));
+  event.waitUntil(Promise.all([notification, badge, refresh]));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow('/app'));
+  const id = event.notification.data?.id;
+  const target = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id : 'inbox';
+  const url = new URL('/app?notification='+target,self.location.origin);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type:'window'});
+    const app = windows.find(client=>new URL(client.url).pathname==='/app');
+    if (app) {
+      const opened = await app.navigate(url.href).catch(()=>null);
+      if (opened) { await opened.focus(); return; }
+    }
+    await self.clients.openWindow(url.href);
+  })());
 });

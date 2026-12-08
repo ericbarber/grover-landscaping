@@ -8,7 +8,7 @@ The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's f
 
 ## December 8 mobile review
 
-[GRV-MOB-001](features/notification-center.md) is open at P1. The next notification slice is the persistent authorized inbox for completed visits. Physical iPhone delivery and all 13 launch acceptance checks await verification.
+[GRV-MOB-001](features/notification-center.md) is open at P1. The local [mobile handoff implementation](docs/mobile-notification-handoff.md) includes the shared header, authorized inbox, read state, bell and per-device push. Physical iPhone sign-off is pending.
 
 ## Current Execution Snapshot
 

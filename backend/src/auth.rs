@@ -495,7 +495,7 @@ pub async fn require_api_auth(
 }
 
 fn is_protected_api_path(path: &str) -> bool {
-    path == "/marketing-dashboard"
+    path == "/me/notifications" || path.starts_with("/me/notifications/") || path == "/marketing-dashboard"
         || path == "/marketing-leads"
         || path.starts_with("/marketing-leads/")
         || path == "/marketing-events"
@@ -581,6 +581,8 @@ fn is_authorized(principal: &AuthPrincipal, method: &Method, path: &str) -> bool
     if path.starts_with("/organization-invitations/") && path.ends_with("/accept") {
         return *method == Method::POST;
     }
+    if path == "/me/notifications" { return *method == Method::GET; }
+    if path.starts_with("/me/notifications/") { return matches!(*method, Method::GET | Method::PUT); }
     if path == "/me/phone-push" {
         return matches!(*method, Method::GET | Method::POST | Method::DELETE);
     }

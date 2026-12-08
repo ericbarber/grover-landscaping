@@ -1689,7 +1689,7 @@ export function App() {
   }
 
   return (
-    <main className="authenticated-workspace-shell min-h-screen overflow-x-hidden bg-bone text-ink md:pl-24 lg:pl-60">
+    <main className="authenticated-workspace-shell min-h-screen overflow-x-clip bg-bone text-ink md:pl-24 lg:pl-60">
       <DesktopWorkspaceNavigation
         activePersonaId={activePersona.id}
         activeView={mobileView}

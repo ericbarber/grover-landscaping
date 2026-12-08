@@ -14,7 +14,26 @@ import {
   type OrganizationMembership,
   type WorkspaceRolloutProjection,
 } from '../api/client';
-import { configureApiAuthentication } from '../api/authenticatedFetch';
+import { authenticatedFetch, configureApiAuthentication } from '../api/authenticatedFetch';
+
+async function disconnectPhone() {
+  navigator.serviceWorker?.controller?.postMessage({type:'INBOX_BADGE',count:0,asOf:Date.now()});
+  if ('clearAppBadge' in navigator) await navigator.clearAppBadge().catch(() => {});
+  if (!('serviceWorker' in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+  const subscription = await registration?.pushManager?.getSubscription().catch(() => null);
+  const notices = await registration?.getNotifications().catch(() => []);
+  notices?.forEach(notice=>notice.close());
+  if (!subscription) return;
+  // Keep the old identity active for removal. Provider invalidation also works when the API is offline.
+  const local = subscription.unsubscribe();
+  const remote = authenticatedFetch(API_BASE_URL+'/me/phone-push', {
+    method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:subscription.endpoint}),
+    signal:AbortSignal.timeout(4000),
+  });
+  await Promise.allSettled([local,remote]);
+
+}
 
 type AuthMode = 'disabled' | 'local_review' | 'cognito';
 export type AccessVerificationStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
@@ -298,6 +317,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (!manager || !config) return;
     const { clientId, loginDomain } = requireCognitoConfig(config);
+    await disconnectPhone();
     await manager.removeUser();
     const logoutUrl = new URL(`${loginDomain}/logout`);
     logoutUrl.searchParams.set('client_id', clientId);
@@ -327,8 +347,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const selectLocalReviewer = useCallback((reviewerId: string) => {
+  const selectLocalReviewer = useCallback(async (reviewerId: string) => {
     if (!localReviewers.some((reviewer) => reviewer.reviewer_id === reviewerId)) return;
+    await disconnectPhone();
     window.sessionStorage.setItem(LOCAL_REVIEWER_STORAGE_KEY, reviewerId);
     window.location.reload();
   }, [localReviewers]);

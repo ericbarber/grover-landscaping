@@ -5,7 +5,7 @@ const webServerPort = new URL(baseURL).port || (baseURL.startsWith('https:') ? '
 const chromiumLaunchOptions = process.env.PLAYWRIGHT_EXECUTABLE_PATH
   ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
   : undefined;
-const acquisitionBrowserTests = /(?:browser-accessibility|local-role-workspaces|shared-customer-proof|yard-owner-acquisition|provider-entry|provider-invitation-progress)\.spec\.ts/;
+const acquisitionBrowserTests = /(?:notification-center|browser-accessibility|local-role-workspaces|shared-customer-proof|yard-owner-acquisition|provider-entry|provider-invitation-progress)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',

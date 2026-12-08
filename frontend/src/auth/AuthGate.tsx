@@ -1,3 +1,4 @@
+import { NotificationProvider } from '../components/NotificationCenter';
 import type { ReactNode } from 'react';
 import { useAuth, type AccessVerificationStatus } from './AuthProvider';
 import { ProductBrand } from '../components/ProductBrand';
@@ -166,16 +167,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
+  const workspace = <NotificationProvider key={auth.userId} actor={auth.userId || ''}>{children}</NotificationProvider>;
   if (!authGateShowsEnvironmentChrome(auth.authMode)) {
-    return <>{children}</>;
+    return workspace;
   }
 
   return (
     <>
-      <aside className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900 bg-slate-950 px-4 py-2 text-sm text-slate-200">
+      <aside className="environment-review-strip relative lg:sticky lg:top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900 bg-slate-950 px-4 py-2 text-sm text-slate-200">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-white">{auth.displayName}</span>
-          <span className="text-xs text-slate-400">{auth.roles.join(', ') || 'No assigned role'}</span>
+          {auth.authMode !== 'local_review' && <span className="font-semibold text-white">{auth.displayName}</span>}
+
           {auth.authMode === 'disabled' ? (
             <span className="rounded bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950">
               AUTH DISABLED
@@ -188,11 +190,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
           ) : null}
         </div>
         {auth.authMode === 'local_review' ? (
-          <label className="flex w-full min-w-0 items-center gap-2 text-xs font-bold uppercase tracking-wide text-sky-200 sm:w-auto">
+          <label className="grid w-full min-w-0 grid-cols-1 items-center gap-1 min-[361px]:flex min-[361px]:gap-2 text-xs font-bold uppercase tracking-wide text-sky-200 sm:w-auto">
             <span className="shrink-0">Review as</span>
             <select
               aria-label="Local reviewer account"
-              className="min-h-9 min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 text-sm font-semibold normal-case tracking-normal text-white"
+              className="min-h-11 w-full min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 text-sm font-semibold normal-case tracking-normal text-white"
               onChange={(event) => auth.selectLocalReviewer(event.target.value)}
               value={auth.activeLocalReviewerId ?? ''}
             >
@@ -205,7 +207,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           </label>
         ) : null}
       </aside>
-      {children}
+      {workspace}
     </>
   );
 }
