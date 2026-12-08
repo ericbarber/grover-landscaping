@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HomeScreenGuide, inHomeScreenApp, isAppleMobile } from './HomeScreenGuide';
 import { FIELD_APP_DISPLAY_NAME } from '../appIdentity';
 
 const LEGACY_DISMISSED_KEY = 'yardfolio-install-guidance-dismissed';
@@ -9,16 +10,6 @@ export const INSTALL_REMINDER_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches
-    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
-
-function isIosDevice() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent)
-    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
 function storageValue(storageName: 'localStorage' | 'sessionStorage', key: string) {
@@ -72,11 +63,11 @@ export function InstallAppBanner() {
   const [installError, setInstallError] = useState<string | null>(null);
   const [isInstalling, setIsInstalling] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(
-    () => shouldOfferInstall() && !isStandalone() && isIosDevice(),
+    () => shouldOfferInstall() && !inHomeScreenApp() && isAppleMobile(),
   );
 
   useEffect(() => {
-    if (isStandalone() || wasSaved()) return;
+    if (inHomeScreenApp() || wasSaved()) return;
 
     const offerInstall = (event: Event) => {
       event.preventDefault();
@@ -130,43 +121,25 @@ export function InstallAppBanner() {
   if (!installPrompt && !showIosGuide) return null;
 
   return (
-    <aside aria-labelledby="install-app-title" className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-50 rounded-xl bg-emerald-950 p-4 text-sm text-white shadow-xl sm:left-auto sm:right-4 sm:max-w-sm lg:bottom-3">
-      <p className="font-bold" id="install-app-title">Install {FIELD_APP_DISPLAY_NAME}</p>
-      <p className="mt-1 text-emerald-100">
-        {installPrompt
-          ? 'Save the app to this device for quicker access and a full-screen workspace.'
-          : 'In Safari, tap Share, choose Add to Home Screen, then tap Add.'}
-      </p>
-      {installError && <p className="mt-2 text-xs font-semibold text-amber-200" role="status">{installError}</p>}
-      <div className="mt-3 flex flex-col gap-2 min-[380px]:flex-row">
-        {installPrompt && (
-          <button
-            className="min-h-11 flex-1 rounded-lg bg-white px-4 font-bold text-emerald-950 disabled:cursor-wait disabled:opacity-70"
-            disabled={isInstalling}
-            onClick={() => void install()}
-            type="button"
-          >
-            {isInstalling ? 'Opening installer…' : 'Install app'}
+    <aside aria-labelledby="install-app-title" className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-forest">
+      <div className="mx-auto grid max-w-3xl gap-2">
+        <p className="font-bold" id="install-app-title">Install {FIELD_APP_DISPLAY_NAME}</p>
+        <p className="text-sm">Open your workspace from your Home Screen and enable visit alerts.</p>
+        {showIosGuide && <HomeScreenGuide>
+          <button className="yardfolio-button-secondary mb-3" onClick={confirmSaved} type="button">I’ve saved it</button>
+        </HomeScreenGuide>}
+        <div className="flex flex-wrap items-center gap-3">
+          {installPrompt && (
+            <button className="yardfolio-button-primary" disabled={isInstalling} onClick={() => void install()} type="button">
+              {isInstalling ? 'Opening installer…' : 'Install app'}
+            </button>
+          )}
+          <button className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 focus-visible:outline" onClick={remindLater} type="button">
+            Remind me in a week
           </button>
-        )}
-        {showIosGuide && (
-          <button
-            className="min-h-11 flex-1 rounded-lg bg-white px-4 font-bold text-emerald-950"
-            onClick={confirmSaved}
-            type="button"
-          >
-            I’ve saved it
-          </button>
-        )}
-        <button
-          className="min-h-11 flex-1 rounded-lg border border-white/70 px-4 font-bold"
-          onClick={remindLater}
-          type="button"
-        >
-          Remind me later
-        </button>
+        </div>
+        {installError && <p className="text-sm" role="status">{installError}</p>}
       </div>
-      <p className="mt-2 text-xs text-emerald-200">Reminders wait seven days.</p>
     </aside>
   );
 }

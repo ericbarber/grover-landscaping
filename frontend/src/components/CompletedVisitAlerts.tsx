@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HomeScreenGuide, inHomeScreenApp, isAppleMobile } from './HomeScreenGuide';
 import { authenticatedFetch } from '../api/authenticatedFetch';
 import { APP_DISPLAY_NAME } from '../appIdentity';
 import { API_BASE_URL } from '../api/baseUrl';
@@ -69,6 +70,7 @@ export function PhoneAlerts() {
   }
   return <details className="mt-4">
     <summary className="min-h-11 cursor-pointer font-bold">Phone notifications</summary>
+    {isAppleMobile() && !inHomeScreenApp() && <HomeScreenGuide />}
     {!secure ? <p>Ask your team for the secure {APP_DISPLAY_NAME} link, then open Notifications to enable alerts.</p> : !supported ? <p>On iPhone, add {APP_DISPLAY_NAME} to your Home Screen and open it there. You can always read updates here.</p> : <>
       <p className="text-sm">Get a private alert when your crew finishes a visit or you receive an assignment.</p>
       {permission==='denied' && <p>Notifications are blocked on this device. Allow alerts in your device or browser settings, then reopen the app.</p>}

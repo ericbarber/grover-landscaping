@@ -59,8 +59,9 @@ describe('InstallAppBanner', () => {
     expect(markup).toContain('Install Grover Field');
     expect(markup).toContain('Add to Home Screen');
     expect(markup).toContain('I’ve saved it');
-    expect(markup).toContain('Remind me later');
-    expect(markup).toContain('Reminders wait seven days.');
+    expect(markup).toContain('Remind me in a week');
+    expect(markup).toContain('Open as Web App');
+    expect(markup).toContain('Edit Actions');
     expect(markup).not.toContain('Not now');
   });
 
