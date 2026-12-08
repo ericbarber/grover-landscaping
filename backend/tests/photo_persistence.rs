@@ -1271,3 +1271,64 @@ async fn task_scoped_uploads_keep_their_original_job_and_task_on_retry() {
             .unwrap();
     assert_eq!(recorded, "job_1001_yard_service");
 }
+
+#[tokio::test]
+async fn saving_service_evidence_completes_only_the_matching_visit_capture_step() {
+    let _guard = PHOTO_PERSISTENCE_TEST_LOCK.lock().await;
+    let Some(config) = common::database_config() else {
+        return;
+    };
+    let repo = JobRepository::connect(&config).await.unwrap();
+    let pool = repo.pool().unwrap();
+    let job = format!("capture_step_{}", uuid::Uuid::new_v4());
+    sqlx::query("INSERT INTO service_jobs (id,customer_name,property_address,status,scheduled_date,organization_id,checklist_items)
+        SELECT $1,customer_name,property_address,'in_progress',scheduled_date,organization_id,3 FROM service_jobs WHERE id='job_1001'")
+        .bind(&job).execute(&pool).await.unwrap();
+    for suffix in ["before_photos", "yard_service", "after_photos"] {
+        sqlx::query(
+            "INSERT INTO job_checklist_items (id,job_id,label,sort_order) VALUES ($1,$2,$3,1)",
+        )
+        .bind(format!("{job}_{suffix}"))
+        .bind(&job)
+        .bind(suffix)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let photo = repo
+        .create_photo_upload(
+            job.clone(),
+            PhotoUploadRequest {
+                checklist_item_id: Some(format!("{job}_yard_service")),
+                file_name: "result.jpg".into(),
+                content_type: "image/jpeg".into(),
+                photo_type: "after".into(),
+                client_mutation_id: None,
+            },
+        )
+        .await
+        .expect_loaded("ticket");
+    assert_eq!(
+        repo.get_job(job.clone())
+            .await
+            .expect_loaded("pending")
+            .completed_checklist_items,
+        0
+    );
+    for _ in 0..2 {
+        repo.complete_photo_upload(&job, &photo.photo_id, PhotoUploadMetadata::default())
+            .await
+            .expect_loaded("saved");
+    }
+    let saved = repo.get_job(job.clone()).await.expect_loaded("visit");
+    assert_eq!(saved.completed_checklist_items, 1);
+    assert_eq!(saved.after_photos, 1);
+    for step in saved.checklist {
+        assert_eq!(step.completed, step.id == format!("{job}_after_photos"));
+    }
+    assert_eq!(
+        repo.update_checklist_item(&job, &format!("{job}_after_photos"), false, None, "crew")
+            .await,
+        yardfolio_api::db::ChecklistWriteResult::CaptureStepManaged
+    );
+}

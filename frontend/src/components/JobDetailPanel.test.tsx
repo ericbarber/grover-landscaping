@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { JobDetail } from '../api/client';
+import type { JobDetail, PhotoUploadTicket } from '../api/client';
 import { JobDetailPanel } from './JobDetailPanel';
 
 const job: JobDetail = {
@@ -57,6 +57,24 @@ describe('JobDetailPanel', () => {
     expect(markup).toContain('Start this job when the crew is ready to begin.');
     expect(markup).toContain('Tasks');
     expect(markup).toContain('Photos');
+  });
+
+  it('counts a saved task photo once toward its visit capture step', () => {
+    const visit = { ...job, checklist: [
+      { id: 'service', label: 'Complete service', completed: false },
+      { id: job.id + '_after_photos', label: 'Capture after photos', completed: false },
+    ] };
+    const photo: PhotoUploadTicket = {
+      jobId: job.id, taskId: 'service', photoType: 'after', status: 'processed', photoId: 'result',
+      fileName: 'result.jpg', contentType: 'image/jpeg', uploadMode: 's3-presigned', uploadUrl: '', objectKey: 'result',
+    };
+    expect(render({ job: visit, uploadTickets: [photo, { ...photo, photoId: 'result-2' }] })).toContain('1/2 complete');
+    for (const ineligible of [
+      { ...photo, status: 'pending' }, { ...photo, status: 'rejected' },
+      { ...photo, photoType: 'before' as const }, { ...photo, jobId: 'another-visit' },
+    ]) {
+      expect(render({ job: visit, uploadTickets: [ineligible] })).toContain('0/2 complete');
+    }
   });
 
   it('keeps job oversight read only when execution is unavailable', () => {

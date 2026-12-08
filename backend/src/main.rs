@@ -10726,6 +10726,15 @@ async fn update_checklist_item(
             &principal.subject,
         )
         .await;
+    if persisted == ChecklistWriteResult::CaptureStepManaged {
+        return (
+            StatusCode::CONFLICT,
+            Json(ErrorResponse {
+                error: "capture_step_managed",
+                message: "The visit updates this step when a matching photo is saved.".into(),
+            }),
+        ).into_response();
+    }
     if persisted == ChecklistWriteResult::MissingTaskPhoto {
         return (
             StatusCode::CONFLICT,

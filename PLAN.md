@@ -12,7 +12,7 @@ The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's f
 
 ## Task photo review
 
-Crews can expand a task, add its before and after photos, or record a missed capture with a reason. Existing visit-only photos retain their General visit label. Task labels flow into delivered customer snapshots, and missed-capture reasons are staff-only. Reviewed against local PostgreSQL and private S3-compatible storage, including two distinct tasks, image bytes, retries, unauthorized writes and report projection.
+Crews can expand a task, add its before and after photos, or record a missed capture with a reason. Saving a before or after photo on any task also satisfies the matching visit capture step. That step shows the original task and image. Existing visit-only photos retain their General visit label. Task labels flow into delivered customer snapshots, and missed-capture reasons are staff-only. Reviewed against local PostgreSQL and private S3-compatible storage, including two distinct tasks, image bytes, retries, unauthorized writes and report projection.
 
 ## Owner-to-crew task handoff
 

@@ -24,6 +24,12 @@ function photoStatusLabel(status: string): string {
     .join(' ');
 }
 
+function visitCapturePhase(jobId: string, itemId: string) {
+  for (const phase of ['before', 'after'] as const) {
+    if (itemId === jobId + '_' + phase + '_photos' || itemId === phase + '-photos') return phase;
+  }
+}
+
 export function JobDetailPanel({
   job,
   executionEnabled,
@@ -117,7 +123,14 @@ export function JobDetailPanel({
     );
   }
 
-  const completedChecklistItems = job.checklist.filter((item) => item.completed).length;
+  const checklist = job.checklist.map(item => {
+    const phase = visitCapturePhase(job.id, item.id);
+    const saved = phase && uploadTickets.some(photo => photo.jobId === job.id &&
+      photo.photoType === phase && ['uploaded', 'processed'].includes(photo.status));
+    return { ...item, phase, completed: item.completed || Boolean(saved) };
+  });
+  const nextTask = job.status === 'in_progress' ? checklist.find(item => !item.completed) : undefined;
+  const completedChecklistItems = checklist.filter(item => item.completed).length;
   const checklistProgress = job.checklist.length === 0
     ? 0
     : Math.round((completedChecklistItems / job.checklist.length) * 100);
@@ -136,7 +149,9 @@ export function JobDetailPanel({
   const pendingAddOns = addOns.filter((addOn) => (
     addOn.status === 'scheduled' || addOn.status === 'in_progress'
   )).length;
-  const nextAction = !executionEnabled
+  const nextAction = job.status === 'completed'
+    ? 'Service is complete. Review the visit details and saved photos.'
+    : !executionEnabled
     ? 'You can review this job here. Only the assigned crew can make field changes.'
     : job.status === 'scheduled'
       ? 'Start this job when the crew is ready to begin.'
@@ -266,13 +281,13 @@ export function JobDetailPanel({
               setExpandedTask('owner_task_' + id);
             }} />}
           <div className="mt-3 space-y-2">
-            {job.checklist.map((item) => (
+            {checklist.map((item) => (
               <article key={item.id} className="rounded-xl bg-white">
                 <button type="button" aria-expanded={expandedTask === item.id}
                   onClick={() => setExpandedTask(expandedTask === item.id ? null : item.id)}
                   className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left font-semibold focus-visible:outline">
                   <span>{item.label}</span>
-                  <span className="text-sm text-slate-600">{item.completed ? 'Complete' : 'Open'} {expandedTask === item.id ? '▴' : '▾'}</span>
+                  <span className="text-sm text-slate-600">{item.completed ? 'Complete' : item.id === nextTask?.id ? 'Up next' : 'Open'} {expandedTask === item.id ? '▴' : '▾'}</span>
                 </button>
                 {expandedTask === item.id && <>
                   {requests.filter(request => 'owner_task_' + request.id === item.id).map(request => (
@@ -280,9 +295,10 @@ export function JobDetailPanel({
                       <ServicePhotoPreview original={request.reference_url} label={'Owner reference for ' + item.label} />
                     </details>
                   ))}
-                  <TaskPhotoPanel key={job.id + item.id} jobId={job.id} item={item} tickets={uploadTickets.filter(photo => photo.taskId === item.id)}
+                  <TaskPhotoPanel key={job.id + item.id} jobId={job.id} item={item} capturePhase={item.phase} checklist={job.checklist}
+                    tickets={uploadTickets.filter(photo => photo.jobId === job.id && (item.phase ? photo.photoType === item.phase : photo.taskId === item.id))}
                     closed={job.status === 'completed'} onPhoto={onPhotoSelected} onSaved={onMissedPhotoSaved} />
-                  {item.id.startsWith('owner_task_') && !item.completed && !uploadTickets.some(photo =>
+                  {item.phase ? null : item.id.startsWith('owner_task_') && !item.completed && !uploadTickets.some(photo =>
                     photo.taskId === item.id && photo.photoType === 'after' && ['uploaded','processed'].includes(photo.status)) ?
                     <p className="px-3 pb-3 text-sm">Save an after photo of this task to mark it complete.</p> :
                   <button type="button" className="yardfolio-button-primary m-3" disabled={job.status === 'completed'}

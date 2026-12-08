@@ -22,6 +22,7 @@ pub enum JobLifecycleWriteResult {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChecklistWriteResult {
+    CaptureStepManaged,
     MissingTaskPhoto,
     Persisted,
     Replayed,
@@ -210,6 +211,24 @@ pub async fn update_checklist_item(
             });
         }
     }
+    if item_id == format!("{job_id}_before_photos") || item_id == format!("{job_id}_after_photos") {
+        let current = sqlx::query_scalar::<_, bool>(
+            "SELECT completed FROM job_checklist_items WHERE job_id=$1 AND id=$2",
+        )
+        .bind(job_id)
+        .bind(item_id)
+        .fetch_optional(&mut *transaction)
+        .await?;
+        if current != Some(completed) {
+            return Ok(if current.is_none() {
+                ChecklistWriteResult::NotFound
+            } else {
+                ChecklistWriteResult::CaptureStepManaged
+            });
+        }
+        transaction.commit().await?;
+        return Ok(ChecklistWriteResult::Persisted);
+    }
     let requested_task = sqlx::query_as::<_, (bool, bool)>(
         "SELECT EXISTS (SELECT 1 FROM task_photo_writers WHERE job_id=$1 AND user_id=$3),
                 EXISTS (SELECT 1 FROM job_photos WHERE job_id=$1 AND checklist_item_id=$2
@@ -391,6 +410,27 @@ pub async fn complete_photo_upload(
             .bind(job_id)
             .execute(&mut *transaction)
             .await?;
+    }
+
+    if matches!(photo_type.as_str(), "before" | "after") {
+        let updated = sqlx::query(
+            "UPDATE job_checklist_items SET completed = true
+             WHERE job_id = $1 AND id = $1 || '_' || $2 || '_photos' AND NOT completed",
+        )
+        .bind(job_id)
+        .bind(&photo_type)
+        .execute(&mut *transaction)
+        .await?;
+        if updated.rows_affected() > 0 {
+            sqlx::query(
+                "UPDATE service_jobs SET completed_checklist_items = (
+                    SELECT COUNT(*) FROM job_checklist_items WHERE job_id = $1 AND completed
+                 ) WHERE id = $1",
+            )
+            .bind(job_id)
+            .execute(&mut *transaction)
+            .await?;
+        }
     }
 
     transaction.commit().await
