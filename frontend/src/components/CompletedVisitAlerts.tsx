@@ -61,7 +61,7 @@ export function PhoneAlerts() {
           setMessage('Phone alerts turned off on this device.');
         } else if (subscription) {
           await deviceRequest('/me/phone-push/test', 'POST', subscription.endpoint);
-          setMessage('The push service accepted the test. Check your notification center.');
+          setMessage('Test alert sent. The Home Screen badge shows your unread inbox count. A test alert adds no new message.');
         } else { setSubscribed(false); setMessage('Enable phone alerts first.'); }
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to update phone alerts.'); }

@@ -158,11 +158,24 @@ pub async fn test_push(
 ) -> Result<StatusCode, StatusCode> {
     let sender = Sender::configured().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
     let pool = state.jobs.pool().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let r=sqlx::query("UPDATE phone_push_subscriptions SET last_test_at=now() WHERE actor=$1 AND endpoint=$2 AND (last_test_at IS NULL OR last_test_at<now()-interval '1 minute')").bind(actor.subject).bind(&device.endpoint).execute(&pool).await.map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?;
-    if r.rows_affected() == 0 {
-        return Err(StatusCode::TOO_MANY_REQUESTS);
-    }
-    match sender.send(&device.endpoint, None).await {
+    let row = sqlx::query(r#"UPDATE phone_push_subscriptions s SET last_test_at=now()
+        WHERE actor=$1 AND endpoint=$2 AND (last_test_at IS NULL OR last_test_at<now()-interval '1 minute')
+        RETURNING client_key,auth_secret,floor(extract(epoch FROM statement_timestamp())*1000)::bigint AS as_of,
+        (SELECT count(*) FROM notification_inbox i WHERE i.actor=s.actor AND NOT EXISTS
+        (SELECT 1 FROM notification_reads r WHERE r.actor=i.actor AND r.event_id=i.id)) AS unread"#)
+        .bind(actor.subject).bind(&device.endpoint).fetch_optional(&pool).await
+        .map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?.ok_or(StatusCode::TOO_MANY_REQUESTS)?;
+    let payload = match (
+        row.get::<Option<String>, _>("client_key"),
+        row.get::<Option<String>, _>("auth_secret"),
+    ) {
+        (Some(key), Some(auth)) => Some(
+            encrypted_notice(&key, &auth, "inbox", row.get("unread"), row.get("as_of"))
+                .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?,
+        ),
+        _ => None,
+    };
+    match sender.send(&device.endpoint, payload).await {
         Ok(status) if status.is_success() => Ok(StatusCode::ACCEPTED),
         _ => Err(StatusCode::BAD_GATEWAY),
     }

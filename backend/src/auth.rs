@@ -34,6 +34,7 @@ pub enum PublicAuthMode {
     Disabled,
     LocalReview,
     Cognito,
+    LocalOidc,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -149,10 +150,28 @@ impl AuthService {
         match mode.as_str() {
             "disabled" => Ok(Self::disabled()),
             "local_review" => Ok(Self::local_review()),
-            "cognito" => {
-                let issuer_url = required_env("COGNITO_ISSUER_URL")?;
-                let client_id = required_env("COGNITO_CLIENT_ID")?;
-                let login_domain = required_env("COGNITO_LOGIN_DOMAIN")?;
+            "cognito" | "local_oidc" => {
+                let local = mode == "local_oidc";
+                let issuer_url = required_env(if local {
+                    "LOCAL_OIDC_ISSUER"
+                } else {
+                    "COGNITO_ISSUER_URL"
+                })?;
+                let client_id = required_env(if local {
+                    "LOCAL_OIDC_CLIENT_ID"
+                } else {
+                    "COGNITO_CLIENT_ID"
+                })?;
+                let login_domain = if local {
+                    issuer_url.clone()
+                } else {
+                    required_env("COGNITO_LOGIN_DOMAIN")?
+                };
+                let jwks_url = if local {
+                    required_env("LOCAL_OIDC_JWKS_URL")?
+                } else {
+                    format!("{}/.well-known/jwks.json", issuer_url.trim_end_matches('/'))
+                };
 
                 if production
                     && (!issuer_url.starts_with("https://")
@@ -163,11 +182,15 @@ impl AuthService {
                     ));
                 }
 
-                let verifier = CognitoJwtVerifier::new(&issuer_url, &client_id).await?;
+                let verifier = CognitoJwtVerifier::new(&issuer_url, &client_id, jwks_url).await?;
                 Ok(Self {
                     backend: AuthBackend::Cognito(Arc::new(verifier)),
                     public_config: PublicAuthConfig {
-                        mode: PublicAuthMode::Cognito,
+                        mode: if local {
+                            PublicAuthMode::LocalOidc
+                        } else {
+                            PublicAuthMode::Cognito
+                        },
                         issuer_url: Some(issuer_url.trim_end_matches('/').to_string()),
                         client_id: Some(client_id),
                         login_domain: Some(login_domain.trim_end_matches('/').to_string()),
@@ -294,7 +317,7 @@ impl AuthService {
 }
 
 fn ensure_auth_mode_permitted(mode: &str, production: bool) -> Result<(), AuthError> {
-    if production && matches!(mode, "disabled" | "local_review") {
+    if production && matches!(mode, "disabled" | "local_review" | "local_oidc") {
         return Err(AuthError::Configuration(format!(
             "AUTH_MODE={mode} is not permitted in production"
         )));
@@ -319,9 +342,8 @@ fn merge_effective_roles(
 }
 
 impl CognitoJwtVerifier {
-    async fn new(issuer_url: &str, client_id: &str) -> Result<Self, AuthError> {
+    async fn new(issuer_url: &str, client_id: &str, jwks_url: String) -> Result<Self, AuthError> {
         let issuer_url = issuer_url.trim_end_matches('/').to_string();
-        let jwks_url = format!("{issuer_url}/.well-known/jwks.json");
         let http_client = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .build()?;
@@ -495,7 +517,9 @@ pub async fn require_api_auth(
 }
 
 fn is_protected_api_path(path: &str) -> bool {
-    path == "/me/notifications" || path.starts_with("/me/notifications/") || path == "/marketing-dashboard"
+    path == "/me/notifications"
+        || path.starts_with("/me/notifications/")
+        || path == "/marketing-dashboard"
         || path == "/marketing-leads"
         || path.starts_with("/marketing-leads/")
         || path == "/marketing-events"
@@ -581,8 +605,12 @@ fn is_authorized(principal: &AuthPrincipal, method: &Method, path: &str) -> bool
     if path.starts_with("/organization-invitations/") && path.ends_with("/accept") {
         return *method == Method::POST;
     }
-    if path == "/me/notifications" { return *method == Method::GET; }
-    if path.starts_with("/me/notifications/") { return matches!(*method, Method::GET | Method::PUT); }
+    if path == "/me/notifications" {
+        return *method == Method::GET;
+    }
+    if path.starts_with("/me/notifications/") {
+        return matches!(*method, Method::GET | Method::PUT);
+    }
     if path == "/me/phone-push" {
         return matches!(*method, Method::GET | Method::POST | Method::DELETE);
     }
@@ -1081,6 +1109,7 @@ mod tests {
     fn unsafe_development_auth_modes_are_rejected_in_production() {
         assert!(ensure_auth_mode_permitted("local_review", true).is_err());
         assert!(ensure_auth_mode_permitted("disabled", true).is_err());
+        assert!(ensure_auth_mode_permitted("local_oidc", true).is_err());
         assert!(ensure_auth_mode_permitted("cognito", true).is_ok());
         assert!(ensure_auth_mode_permitted("local_review", false).is_ok());
     }

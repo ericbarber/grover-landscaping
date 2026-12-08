@@ -809,7 +809,7 @@ export function App() {
     photoMutations: offlinePhotoMutations,
   });
   const canUseManagerTools = workspaceGuidance.managerTools && workspaceSurfaces.management;
-  const hostedSignOut = auth.authMode === 'cognito'
+  const hostedSignOut = (auth.authMode === 'cognito' || auth.authMode === 'local_oidc')
     ? () => void auth.signOut()
     : undefined;
   const enabledManagerTools = useMemo(() => new Set(
@@ -1694,7 +1694,7 @@ export function App() {
         activePersonaId={activePersona.id}
         activeView={mobileView}
         availablePersonas={availablePersonas}
-        hasEnvironmentBanner={auth.authMode !== 'cognito'}
+        hasEnvironmentBanner={(auth.authMode !== 'cognito' && auth.authMode !== 'local_oidc')}
         hasSelectedJob={Boolean(selectedJobId)}
         navigationItems={activePersona.navigation}
         onChange={(view) => {

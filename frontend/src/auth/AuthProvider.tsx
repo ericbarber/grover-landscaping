@@ -35,7 +35,7 @@ async function disconnectPhone() {
 
 }
 
-type AuthMode = 'disabled' | 'local_review' | 'cognito';
+type AuthMode = 'disabled' | 'local_review' | 'cognito' | 'local_oidc';
 export type AccessVerificationStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 export const LOCAL_DEVELOPMENT_USER_ID = 'local-development-user';
 export const LOCAL_REVIEWER_STORAGE_KEY = 'yardfolio.local-reviewer-id';
@@ -141,7 +141,7 @@ function createUserManager(config: RuntimeAuthConfig): UserManager {
     automaticSilentRenew: true,
     monitorSession: false,
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
-    metadata: {
+    metadata: config.mode === 'local_oidc' ? undefined : {
       issuer: issuerUrl,
       authorization_endpoint: `${loginDomain}/oauth2/authorize`,
       token_endpoint: `${loginDomain}/oauth2/token`,
@@ -309,15 +309,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async () => {
     if (!manager) return;
+    if (config?.mode === 'local_oidc') await disconnectPhone();
     await manager.signinRedirect({
       state: { returnTo: `${window.location.pathname}${window.location.search}` },
     });
-  }, [manager]);
+  }, [config, manager]);
 
   const signOut = useCallback(async () => {
     if (!manager || !config) return;
     const { clientId, loginDomain } = requireCognitoConfig(config);
     await disconnectPhone();
+    if (config.mode === 'local_oidc') {
+      await manager.signoutRedirect({ post_logout_redirect_uri: window.location.origin + '/app' });
+      return;
+    }
     await manager.removeUser();
     const logoutUrl = new URL(`${loginDomain}/logout`);
     logoutUrl.searchParams.set('client_id', clientId);
