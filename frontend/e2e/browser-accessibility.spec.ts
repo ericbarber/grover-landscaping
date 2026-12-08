@@ -538,6 +538,11 @@ test('a first-time mobile Safari visitor can tap Sign in without dismissing inst
     contentType: 'text/html', body: '<label>Email <input type="email"></label>',
   }));
   await page.goto('/app');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(
+    new CustomEvent('yardfolio-service-worker-update', { detail: { waiting: {} } }),
+  ));
+  await expect(page.getByRole('button', { name: 'Update and reload' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
   await expect(page.getByLabel('Email')).toBeVisible();
 });
