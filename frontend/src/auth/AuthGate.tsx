@@ -1,5 +1,6 @@
 import { NotificationProvider } from '../components/NotificationCenter';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { InstallAppBanner } from '../components/InstallAppBanner';
 import { useAuth, type AccessVerificationStatus } from './AuthProvider';
 import { ProductBrand } from '../components/ProductBrand';
 import { APP_DISPLAY_NAME } from '../appIdentity';
@@ -74,6 +75,19 @@ function FullScreenMessage({ children }: { children: ReactNode }) {
 export function AuthGate({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const state = authGateState(auth);
+  const [opening, setOpening] = useState(false);
+  const [redirectFailed, setRedirectFailed] = useState(false);
+  async function openSignIn() {
+    setOpening(true);
+    setRedirectFailed(false);
+    try {
+      await auth.signIn();
+    } catch {
+      setRedirectFailed(true);
+    } finally {
+      setOpening(false);
+    }
+  }
 
   if (state === 'authentication-loading') {
     return (
@@ -123,10 +137,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
         </div>
         <button
           className="mt-7 w-full rounded-xl bg-emerald-500 px-5 py-3 font-black text-emerald-950 shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400"
-          onClick={() => void auth.signIn()}
+          disabled={opening}
+          onClick={() => void openSignIn()}
         >
-          Sign in
+          {opening ? 'Opening sign-in…' : 'Sign in'}
         </button>
+        {redirectFailed && <p className="mt-3 text-sm text-white" role="alert">The sign-in page couldn’t open. Check your connection and try again.</p>}
         <p className="mt-4 text-xs text-slate-400">Secure access keeps customer and property details protected.</p>
       </FullScreenMessage>
     );
@@ -167,7 +183,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  const workspace = <NotificationProvider key={auth.userId} actor={auth.userId || ''}>{children}</NotificationProvider>;
+  const workspace = <NotificationProvider key={auth.userId} actor={auth.userId || ''}><InstallAppBanner />{children}</NotificationProvider>;
   if (!authGateShowsEnvironmentChrome(auth.authMode)) {
     return workspace;
   }

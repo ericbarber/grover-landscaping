@@ -21,8 +21,8 @@ async function disconnectPhone() {
   if ('clearAppBadge' in navigator) await navigator.clearAppBadge().catch(() => {});
   if (!('serviceWorker' in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined);
-  const subscription = await registration?.pushManager?.getSubscription().catch(() => null);
-  const notices = await registration?.getNotifications().catch(() => []);
+  const subscription = await registration?.pushManager?.getSubscription?.().catch(() => null);
+  const notices = await registration?.getNotifications?.().catch(() => []);
   notices?.forEach(notice=>notice.close());
   if (!subscription) return;
   // Keep the old identity active for removal. Provider invalidation also works when the API is offline.
