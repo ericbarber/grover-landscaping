@@ -20,6 +20,7 @@ interface ApiOwnerWorkspace {
 }
 
 interface ApiOwnerProperty {
+  connected_property_ids?: string[];
   property_id: string;
   owner_user_id: string;
   display_name: string;
@@ -294,6 +295,7 @@ export interface OwnerWorkspace {
 }
 
 export interface OwnerProperty {
+  connectedPropertyIds?: string[];
   propertyId: string;
   ownerUserId: string;
   displayName: string;
@@ -513,6 +515,7 @@ function mapWorkspace(workspace: ApiOwnerWorkspace): OwnerWorkspace {
 function mapProperty(property: ApiOwnerProperty): OwnerProperty {
   return {
     propertyId: property.property_id,
+    connectedPropertyIds: property.connected_property_ids,
     ownerUserId: property.owner_user_id,
     displayName: property.display_name,
     addressLine1: property.address_line_1,

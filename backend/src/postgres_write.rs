@@ -22,6 +22,7 @@ pub enum JobLifecycleWriteResult {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChecklistWriteResult {
+    MissingTaskPhoto,
     Persisted,
     Replayed,
     NotFound,
@@ -208,6 +209,23 @@ pub async fn update_checklist_item(
                 None => ChecklistWriteResult::NotFound,
             });
         }
+    }
+    let requested_task = sqlx::query_as::<_, (bool, bool)>(
+        "SELECT EXISTS (SELECT 1 FROM task_photo_writers WHERE job_id=$1 AND user_id=$3),
+                EXISTS (SELECT 1 FROM job_photos WHERE job_id=$1 AND checklist_item_id=$2
+                        AND photo_type='after' AND status IN ('uploaded','processed'))
+         FROM owner_task_requests r JOIN job_checklist_items c ON c.id=r.checklist_item_id
+         WHERE c.job_id=$1 AND c.id=$2",
+    )
+    .bind(job_id)
+    .bind(item_id)
+    .bind(actor_id)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    match requested_task {
+        Some((false, _)) => return Ok(ChecklistWriteResult::NotFound),
+        Some((true, false)) if completed => return Ok(ChecklistWriteResult::MissingTaskPhoto),
+        _ => {}
     }
     let result =
         sqlx::query("UPDATE job_checklist_items SET completed = $3 WHERE job_id = $1 AND id = $2")

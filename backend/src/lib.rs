@@ -27,6 +27,7 @@ pub mod property_portfolios;
 pub mod public_site;
 pub mod service_mobilization;
 pub mod stop_progress;
+pub mod visit_task_requests;
 pub mod workspace_rollout;
 
 use serde::{Deserialize, Serialize};

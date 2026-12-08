@@ -6,6 +6,7 @@ import {
   completeDispatchCustomerNotification,
   fetchCompletionReport,
   fetchJobPhotoEvidence,
+  fetchJobDetail,
   updateJobDispatchAssignment,
   startJob,
   updateChecklistItem,
@@ -1166,7 +1167,20 @@ export function App() {
 
   async function handleChecklistItemChange(itemId: string, completed: boolean) {
     if (!selectedJobId || !selectedJob) return;
-    const result = await runChecklistMutationCommand({
+    const ownerRequest = itemId.startsWith('owner_task_');
+    const confirmOnline = ownerRequest && navigator.onLine;
+    if (confirmOnline) {
+      try {
+        const change = await updateChecklistItem(selectedJobId, itemId, completed);
+        if (!change.persisted) throw new Error();
+      } catch (error) {
+        setStatusMessage(isApiErrorCode(error, 'task_after_photo_required')
+          ? 'Save an after photo for this task before marking it complete.'
+          : 'The task change could not be confirmed. Refresh the visit and try again.');
+        return;
+      }
+    }
+    const result = confirmOnline ? { outcome: 'persisted', message: 'Task updated.' } : await runChecklistMutationCommand({
       persist: () => updateChecklistItem(selectedJobId, itemId, completed),
       queue: selectedJob.organizationId && auth.userId
         ? () => queueChecklist(
@@ -1177,6 +1191,10 @@ export function App() {
         )
         : undefined,
     });
+    if (ownerRequest && result.outcome !== 'persisted') {
+      setStatusMessage(result.outcome === 'queued' ? 'Task change waiting to sync. Your crew and yard owner will see it once saved.' : 'Task change could not be saved. Reconnect and try again.');
+      return;
+    }
     const checklist = selectedJob.checklist.map(
       (item) => item.id === itemId ? { ...item, completed } : item,
     );
@@ -2446,6 +2464,10 @@ export function App() {
             onComplete={handleCompleteJob}
             onChecklistItemChange={handleChecklistItemChange}
             onPhotoSelected={handlePhotoSelected}
+            onRequestPickedUp={async jobId => {
+              const updated = await fetchJobDetail(jobId);
+              setSelectedJob(current => current?.id === jobId ? updated : current);
+            }}
             onMissedPhotoSaved={(taskId, note) => setSelectedJob(current => current?.id === selectedJobId ? {
               ...current, checklist: current.checklist.map(item => item.id === taskId
                 ? { ...item, missed_photos: [...new Set([...(item.missed_photos ?? []), note])] } : item),

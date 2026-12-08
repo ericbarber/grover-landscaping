@@ -5,6 +5,8 @@ import type {
   JobDetail,
   PhotoUploadTicket,
 } from '../api/client';
+import { ServicePhotoPreview } from './ServicePhotoPreview';
+import { VisitTaskRequests, type TaskRequest } from './VisitTaskRequests';
 import { TaskPhotoPanel } from './TaskPhotoPanel';
 import { CompletionReport } from './CompletionReport';
 import { JobStatusBadge } from './JobStatusBadge';
@@ -35,6 +37,7 @@ export function JobDetailPanel({
   onChecklistItemChange,
   onPhotoSelected,
   onMissedPhotoSaved,
+  onRequestPickedUp,
   onAddOnStatusChange,
   onStartReportReview,
   onRequestReportChanges,
@@ -56,6 +59,7 @@ export function JobDetailPanel({
   onStart: () => Promise<void>;
   onComplete: () => Promise<void>;
   onChecklistItemChange: (itemId: string, completed: boolean) => Promise<void>;
+  onRequestPickedUp?: (jobId: string) => Promise<void>;
   onMissedPhotoSaved?: (taskId: string, note: string) => void;
   onPhotoSelected: (file: File, photoType: FieldPhotoType, taskId?: string) => Promise<void>;
   onAddOnStatusChange: (addOnId: string, status: JobAddOn['status']) => Promise<void>;
@@ -73,6 +77,7 @@ export function JobDetailPanel({
   requestedWorkflow: JobWorkflowSection;
   requestedWorkflowSignal?: number;
 }) {
+  const [requests, setRequests] = useState<TaskRequest[]>([]);
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
   const [photoType, setPhotoType] = useState<FieldPhotoType>('before');
   const [activeWorkflow, setActiveWorkflow] = useState<JobWorkflowSection>(requestedWorkflow);
@@ -255,6 +260,11 @@ export function JobDetailPanel({
               {completedChecklistItems}/{job.checklist.length} complete
             </span>
           </div>
+          {activeWorkflow === 'checklist' && onRequestPickedUp && job.status !== 'completed' &&
+            <VisitTaskRequests key={job.id} job={job.id} onLoaded={setRequests} onPickup={async id => {
+              await onRequestPickedUp(job.id);
+              setExpandedTask('owner_task_' + id);
+            }} />}
           <div className="mt-3 space-y-2">
             {job.checklist.map((item) => (
               <article key={item.id} className="rounded-xl bg-white">
@@ -265,12 +275,20 @@ export function JobDetailPanel({
                   <span className="text-sm text-slate-600">{item.completed ? 'Complete' : 'Open'} {expandedTask === item.id ? '▴' : '▾'}</span>
                 </button>
                 {expandedTask === item.id && <>
+                  {requests.filter(request => 'owner_task_' + request.id === item.id).map(request => (
+                    <details className="px-3" key={request.id}><summary className="cursor-pointer py-3 font-semibold">Owner’s reference photo</summary>
+                      <ServicePhotoPreview original={request.reference_url} label={'Owner reference for ' + item.label} />
+                    </details>
+                  ))}
                   <TaskPhotoPanel key={job.id + item.id} jobId={job.id} item={item} tickets={uploadTickets.filter(photo => photo.taskId === item.id)}
                     closed={job.status === 'completed'} onPhoto={onPhotoSelected} onSaved={onMissedPhotoSaved} />
+                  {item.id.startsWith('owner_task_') && !item.completed && !uploadTickets.some(photo =>
+                    photo.taskId === item.id && photo.photoType === 'after' && ['uploaded','processed'].includes(photo.status)) ?
+                    <p className="px-3 pb-3 text-sm">Save an after photo of this task to mark it complete.</p> :
                   <button type="button" className="yardfolio-button-primary m-3" disabled={job.status === 'completed'}
                     onClick={() => void onChecklistItemChange(item.id, !item.completed)}>
                     {item.completed ? 'Reopen task' : 'Mark task complete'}
-                  </button>
+                  </button>}
                 </>}
               </article>
             ))}

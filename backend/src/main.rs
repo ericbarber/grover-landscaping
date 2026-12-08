@@ -807,6 +807,9 @@ fn app_with_runtime(
             "/owner-properties",
             get(list_owner_properties).post(create_owner_property),
         )
+        .route("/owner-properties/{property_id}/task-requests",get(owner_task_requests).post(new_owner_task_request))
+        .route("/jobs/{id}/task-requests",get(crew_task_requests))
+        .route("/jobs/{id}/task-requests/{request_id}/pick-up",post(pick_up_task_request))
         .route("/owner-properties/{property_id}", get(get_owner_property))
         .route(
             "/owner-properties/{property_id}/yard-brief",
@@ -1721,6 +1724,92 @@ async fn save_owner_workspace(
         OwnerMutationResult::NotFound => unreachable!("workspace saves are upserts"),
         OwnerMutationResult::Duplicate => unreachable!("workspace saves are idempotent"),
     }
+}
+
+async fn new_owner_task_request(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthPrincipal>,
+    Path(property): Path<String>,
+    Json(req): Json<yardfolio_api::visit_task_requests::NewTaskRequest>,
+) -> Response {
+    if Uuid::parse_str(&req.request_id).is_err()
+        || !(1..=160).contains(&req.title.trim().chars().count())
+    {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let Some(pool) = state.jobs.pool() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    task_write_response(
+        yardfolio_api::visit_task_requests::create(&pool, &principal.subject, &property, &req)
+            .await,
+    )
+}
+fn task_write_response(result: Result<bool, sqlx::Error>) -> Response {
+    match result {
+        Ok(true) => Json(serde_json::json!({"persisted":true})).into_response(),
+        Ok(false) => (
+            StatusCode::CONFLICT,
+            "Check the active provider, visit and selected photo before retrying.",
+        )
+            .into_response(),
+        Err(error) => {
+            tracing::error!(%error,"Task request write failed");
+            StatusCode::SERVICE_UNAVAILABLE.into_response()
+        }
+    }
+}
+async fn owner_task_requests(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthPrincipal>,
+    Path(property): Path<String>,
+) -> Response {
+    let Some(pool) = state.jobs.pool() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    match yardfolio_api::visit_task_requests::list(&pool, &principal.subject, &property, true).await
+    {
+        Ok(rows) => Json(rows).into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+async fn crew_task_requests(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthPrincipal>,
+    Path(job): Path<String>,
+) -> Response {
+    if let Err(response) =
+        require_job_organization_access(&state, &principal, &job, can_view_crew_route).await
+    {
+        return response.into_response();
+    }
+    let Some(pool) = state.jobs.pool() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    match yardfolio_api::visit_task_requests::list(&pool, &principal.subject, &job, false).await {
+        Ok(rows) => Json(rows).into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+async fn pick_up_task_request(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthPrincipal>,
+    Path((job, id)): Path<(String, String)>,
+) -> Response {
+    if Uuid::parse_str(&id).is_err() {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    if let Err(response) =
+        require_job_organization_access(&state, &principal, &job, can_view_crew_route).await
+    {
+        return response.into_response();
+    }
+    let Some(pool) = state.jobs.pool() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    task_write_response(
+        yardfolio_api::visit_task_requests::pick_up(&pool, &principal.subject, &job, &id).await,
+    )
 }
 
 async fn list_owner_properties(
@@ -10637,6 +10726,16 @@ async fn update_checklist_item(
             &principal.subject,
         )
         .await;
+    if persisted == ChecklistWriteResult::MissingTaskPhoto {
+        return (
+            StatusCode::CONFLICT,
+            Json(ErrorResponse {
+                error: "task_after_photo_required",
+                message: "Add an after photo to this owner task before marking it complete.".into(),
+            }),
+        )
+            .into_response();
+    }
     if persisted == ChecklistWriteResult::IdempotencyConflict {
         return (
             StatusCode::CONFLICT,

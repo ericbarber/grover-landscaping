@@ -725,6 +725,9 @@ fn is_authorized(principal: &AuthPrincipal, method: &Method, path: &str) -> bool
         let segment_count = owner_property_suffix.split('/').count();
         let supported = (segment_count == 1 && *method == Method::GET)
             || (segment_count == 2
+                && owner_property_suffix.ends_with("/task-requests")
+                && (*method == Method::GET || *method == Method::POST))
+            || (segment_count == 2
                 && owner_property_suffix.ends_with("/yard-brief")
                 && (*method == Method::GET || *method == Method::PUT))
             || (segment_count == 2

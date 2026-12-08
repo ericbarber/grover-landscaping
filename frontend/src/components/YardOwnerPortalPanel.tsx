@@ -513,6 +513,7 @@ export function YardOwnerPortalPanel({
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">Here is what is next for {selectedProperty.displayName}.</p>
 
+            {allowsInteraction && <a className="yardfolio-button-secondary mt-3" href={`/app/yard-owner?view=tasks&customerProperty=${encodeURIComponent(selectedProperty.id)}`}>Tasks for your yard</a>}
             <div className={`mt-7 grid gap-5 ${allowsProof ? 'lg:grid-cols-[1.15fr_0.85fr]' : ''}`}>
               {nextVisit ? (
                 <article className={`rounded-2xl p-5 sm:p-6 ${serviceCardClass(nextVisit.status)}`}>

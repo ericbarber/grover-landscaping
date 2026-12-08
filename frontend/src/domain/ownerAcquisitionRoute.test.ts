@@ -5,6 +5,7 @@ import {
   OWNER_CARE_SETUP_RESUME_PATH,
   ownerCareSetupResumeDestination,
   ownerCareSetupResumeRequested,
+  ownerEntryProperty,
 } from './ownerAcquisitionRoute';
 
 describe('Yard Owner acquisition route', () => {
@@ -14,6 +15,18 @@ describe('Yard Owner acquisition route', () => {
     expect(isOwnerAcquisitionPath('/app/yard-owner/')).toBe(true);
     expect(isOwnerAcquisitionPath('/app')).toBe(false);
     expect(isOwnerAcquisitionPath('/app/yard-owner/property')).toBe(false);
+  });
+
+  it('keeps requests with the selected yard even when two properties have the same name', () => {
+    const yards = [
+      { propertyId: 'first', displayName: 'Canyon garden', connectedPropertyIds: ['portal-a'] },
+      { propertyId: 'second', displayName: 'Canyon garden', connectedPropertyIds: ['portal-b'] },
+    ];
+    expect(ownerEntryProperty('?view=tasks&customerProperty=portal-b', yards)).toBe(yards[1]);
+    expect(ownerEntryProperty('?view=tasks&property=first', yards)).toBe(yards[0]);
+    expect(ownerEntryProperty('?view=tasks', yards)).toBeUndefined();
+    expect(ownerEntryProperty('?view=tasks&customerProperty=unknown', [yards[0]])).toBeUndefined();
+    expect(ownerEntryProperty('?view=tasks&property=unknown', [yards[0]])).toBeUndefined();
   });
 
   it('recognizes only the explicit care-setup resume request', () => {

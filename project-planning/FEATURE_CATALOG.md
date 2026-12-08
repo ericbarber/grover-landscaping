@@ -14,6 +14,10 @@ future service families may include pools, cleaning, inspections, repairs, and
 other residential maintenance. Commercial-facility and generic field-service
 workflows are not product targets.
 
+## Owner-requested yard work
+
+Owners can share a task and one reference photo with their connected crew. The matching visit can accept that task. The crew saves the result as a separate after photo, and the owner can open the delivered service report from the original request.
+
 ## Public Product Experience
 
 - Shared working-design foundation across the public homepage, Yard Crew

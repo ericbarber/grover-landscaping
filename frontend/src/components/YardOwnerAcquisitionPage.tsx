@@ -1,3 +1,4 @@
+import { VisitTaskRequests } from './VisitTaskRequests';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiRequestError, isApiErrorCode } from '../api/apiError';
 import {
@@ -27,7 +28,7 @@ import { OwnerProviderDisclosurePanel } from './OwnerProviderDisclosurePanel';
 import { OwnerProviderInvitationPanel } from './OwnerProviderInvitationPanel';
 import { ProductBrand } from './ProductBrand';
 import { APP_DISPLAY_NAME } from '../appIdentity';
-import { ownerCareSetupResumeDestination } from '../domain/ownerAcquisitionRoute';
+import { ownerCareSetupResumeDestination, ownerEntryProperty } from '../domain/ownerAcquisitionRoute';
 import { trackMarketingEvent } from '../api/marketingAnalyticsClient';
 
 type PropertyDraft = Omit<CreateOwnerPropertyInput, 'addressConfirmed' | 'authorityAttested'>;
@@ -273,7 +274,9 @@ export function YardOwnerAcquisitionPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const propertyLoadVersion = useRef(0);
   const loadSelectedProperty = useCallback(async (propertyId: string) => {
+    const version = ++propertyLoadVersion.current;
     setSelectedPropertyId(propertyId);
     setYardBrief(null);
     setYardBriefDraft(emptyYardBrief);
@@ -285,8 +288,9 @@ export function YardOwnerAcquisitionPage() {
     setConnectionError(null);
     try {
       const progressPromise = fetchOwnerProviderConnectionProgress(propertyId)
-        .then(setConnectionProgress)
+        .then((progress) => { if (version === propertyLoadVersion.current) setConnectionProgress(progress); })
         .catch((progressError: unknown) => {
+          if (version !== propertyLoadVersion.current) return;
           setConnectionProgress([]);
           setConnectionError(errorMessage(progressError, 'Try again when your connection is available.'));
         });
@@ -294,6 +298,8 @@ export function YardOwnerAcquisitionPage() {
         if (isApiErrorCode(loadError, 'owner_yard_brief_not_found')) return null;
         throw loadError;
       });
+      const photos = loaded ? await fetchOwnerIntakeMedia(propertyId) : [];
+      if (version !== propertyLoadVersion.current) return;
       setYardBrief(loaded);
       setYardBriefDraft(loaded ? {
         yardAreas: loaded.yardAreas,
@@ -301,16 +307,19 @@ export function YardOwnerAcquisitionPage() {
         cadencePreference: loaded.cadencePreference,
         considerations: loaded.considerations,
       } : emptyYardBrief);
-      setIntakeMedia(loaded ? await fetchOwnerIntakeMedia(propertyId) : []);
+      setIntakeMedia(photos);
       await progressPromise;
+      if (version !== propertyLoadVersion.current) return;
       setMediaFile(null);
       setReplacesMediaId(undefined);
       return { yardBrief: loaded };
     } catch (loadError) {
-      setError(errorMessage(loadError, 'Your private yard brief could not be loaded.'));
+      if (version === propertyLoadVersion.current) setError(errorMessage(loadError, 'Your private yard brief could not be loaded.'));
     } finally {
-      setBriefLoading(false);
-      setConnectionLoading(false);
+      if (version === propertyLoadVersion.current) {
+        setBriefLoading(false);
+        setConnectionLoading(false);
+      }
     }
   }, []);
 
@@ -330,8 +339,9 @@ export function YardOwnerAcquisitionPage() {
       setProfileName(loadedWorkspace?.displayName ?? '');
       setShowPropertyForm(Boolean(loadedWorkspace) && loadedProperties.length === 0);
       setActiveStep(loadedWorkspace ? 1 : 0);
-      if (loadedProperties[0]) {
-        const selected = await loadSelectedProperty(loadedProperties[0].propertyId);
+      const first = ownerEntryProperty(window.location.search, loadedProperties);
+      if (first) {
+        const selected = await loadSelectedProperty(first.propertyId);
         if (selected) {
           const resumeDestination = ownerCareSetupResumeDestination(
             window.location.search,
@@ -610,6 +620,18 @@ export function YardOwnerAcquisitionPage() {
     'relationship_activated',
   ].includes(entry.progressStage));
 
+  if (new URLSearchParams(window.location.search).get('view') === 'tasks' && workspace && properties.length && auth.verifiedEmail) {
+    return <main className="mx-auto max-w-2xl space-y-4 p-5">
+      <a className="underline" href="/app">Return to workspace</a>
+      <h1 className="text-3xl font-bold">Tasks for your yard</h1>
+      <label>Property<select className="block min-h-11 w-full rounded border p-2" value={selectedPropertyId ?? ''} onChange={(event) => void loadSelectedProperty(event.target.value)}>
+        <option value="" disabled>Choose your property</option>
+        {properties.map((yard) => <option value={yard.propertyId} key={yard.propertyId}>{yard.displayName} · {yard.addressLine1}</option>)}
+      </select></label>
+      {briefLoading ? <p role="status">Loading property…</p> : selectedPropertyId && <VisitTaskRequests key={selectedPropertyId} property={selectedPropertyId} connected={Boolean(selectedProperty?.connectedPropertyIds?.length)} photos={intakeMedia} />}
+    </main>;
+  }
+
   return (
     <main className="min-h-[calc(100vh-2.6rem)] bg-bone text-slate-950">
       <header className="relative overflow-hidden bg-emerald-950 text-white">
@@ -804,6 +826,7 @@ export function YardOwnerAcquisitionPage() {
                         <button className="min-h-12 rounded-xl border border-slate-300 px-5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60" disabled={saving} onClick={() => void saveBrief('draft')} type="button">Save private draft</button>
                         <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" onClick={() => navigateToStep(1)} type="button">Back to properties</button>
                       </div>
+                      {yardBrief?.status === 'ready' && <a href={`/app/yard-owner?view=tasks&property=${encodeURIComponent(selectedPropertyId ?? '')}`} className="yardfolio-button-secondary">Tasks for your yard</a>}
                       {yardBrief?.status === 'ready' || intakeMedia.length > 0 ? (
                         <section
                           aria-labelledby={inputId('photo-title')}

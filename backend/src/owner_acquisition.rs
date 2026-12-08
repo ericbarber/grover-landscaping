@@ -41,6 +41,8 @@ pub struct CreateOwnerPropertyRequest {
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct OwnerPropertyRecord {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub connected_property_ids: Vec<String>,
     pub property_id: String,
     pub owner_user_id: String,
     pub display_name: String,
@@ -1438,7 +1440,9 @@ impl OwnerAcquisitionRepository {
             "SELECT id, owner_user_id, display_name, address_line_1, address_line_2,
                     city, region, postal_code, country_code, coarse_area,
                     address_status, authority_attested_at IS NOT NULL AS authority_attested,
-                    status, version
+                    status, version, ARRAY(SELECT rel.customer_property_id
+                        FROM owner_provider_active_relationships rel
+                        WHERE rel.owner_property_id = owner_properties.id AND rel.status='active') AS connected_property_ids
              FROM owner_properties
              WHERE owner_user_id = $1
              ORDER BY updated_at DESC, id",
@@ -1481,7 +1485,9 @@ impl OwnerAcquisitionRepository {
             "SELECT id, owner_user_id, display_name, address_line_1, address_line_2,
                     city, region, postal_code, country_code, coarse_area,
                     address_status, authority_attested_at IS NOT NULL AS authority_attested,
-                    status, version
+                    status, version, ARRAY(SELECT rel.customer_property_id
+                        FROM owner_provider_active_relationships rel
+                        WHERE rel.owner_property_id = owner_properties.id AND rel.status='active') AS connected_property_ids
              FROM owner_properties
              WHERE owner_user_id = $1 AND id = $2",
         )
@@ -5254,6 +5260,7 @@ fn normalized_property(
     persisted: bool,
 ) -> OwnerPropertyRecord {
     OwnerPropertyRecord {
+        connected_property_ids: Vec::new(),
         property_id: format!("owner_property_{}", Uuid::new_v4()),
         owner_user_id: owner_user_id.to_string(),
         display_name: request.display_name.trim().to_string(),
@@ -14122,6 +14129,7 @@ fn workspace_from_row(row: &sqlx::postgres::PgRow, persisted: bool) -> OwnerWork
 
 fn property_from_row(row: &sqlx::postgres::PgRow, persisted: bool) -> OwnerPropertyRecord {
     OwnerPropertyRecord {
+        connected_property_ids: row.try_get("connected_property_ids").unwrap_or_default(),
         property_id: row.get("id"),
         owner_user_id: row.get("owner_user_id"),
         display_name: row.get("display_name"),

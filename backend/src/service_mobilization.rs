@@ -547,14 +547,14 @@ async fn release_initial_service(
     sqlx::query(
         "INSERT INTO service_jobs (
              id, organization_id, customer_account_id, customer_name,
-             property_address, status, scheduled_date
+             property_address, status, scheduled_date, customer_property_id
          ) VALUES (
              $1, $2, $3, $4, $5, 'scheduled',
              TO_CHAR(
                  (SELECT window_start AT TIME ZONE time_zone
                   FROM owner_provider_first_visit_proposals WHERE id = $6),
                  'YYYY-MM-DD'
-             )
+             ), $7
          )",
     )
     .bind(&service_job_id)
@@ -563,6 +563,7 @@ async fn release_initial_service(
     .bind(authority.get::<String, _>("customer_name"))
     .bind(authority.get::<String, _>("service_address"))
     .bind(authority.get::<String, _>("first_visit_proposal_id"))
+    .bind(authority.get::<String, _>("customer_property_id"))
     .execute(&mut *transaction)
     .await?;
     for (suffix, label, sort_order) in [

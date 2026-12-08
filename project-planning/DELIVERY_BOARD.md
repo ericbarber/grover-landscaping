@@ -11,7 +11,9 @@ The customer selected commit `119dfb1a87429eea4d6d6941efe283831da5d8a2` as the a
 
 Task-linked before/after photos and missed captures are in local review on `feature/task-photo-exceptions`. Review two tasks on one visit, upload replay, and visibility of internal notes.
 
-Future factory requests include owner-requested tasks, provider invoicing and payment/past-due alerts, and company onboarding. Prior replay patches are reference implementations. Each request starts from the approved delivery line and keeps its own acceptance evidence.
+Owner-created requests with a reference photo, crew pickup, completion evidence, and the delivered report are in local review. Next, collect physical-camera evidence and address observed friction in this journey.
+
+Future factory requests include provider invoicing and payment/past-due alerts, and company onboarding. Prior replay patches are reference implementations. Each request starts from the approved delivery line and keeps its own acceptance evidence.
 
 ## Mobile notification release gate
 

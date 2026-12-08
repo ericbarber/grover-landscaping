@@ -12,7 +12,11 @@ The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's f
 
 ## Task photo review
 
-Crews can expand a task, add its before and after photos, or record a missed capture with a reason. Existing visit-only photos retain their General visit label. Task labels flow into delivered customer snapshots, and missed-capture reasons are staff-only. Reviewed against local PostgreSQL and private S3-compatible storage, including two distinct tasks, image bytes, retries, unauthorized writes and report projection. Owner-created requests and task pickup remain the next feature.
+Crews can expand a task, add its before and after photos, or record a missed capture with a reason. Existing visit-only photos retain their General visit label. Task labels flow into delivered customer snapshots, and missed-capture reasons are staff-only. Reviewed against local PostgreSQL and private S3-compatible storage, including two distinct tasks, image bytes, retries, unauthorized writes and report projection.
+
+## Owner-to-crew task handoff
+
+An owner with a connected crew can send a yard task with a reference photo. The assigned crew can pick it up for the matching property, attach an after photo to the task and mark it complete. The owner can follow its status and open the crew’s evidence after report delivery. The local review includes a delivered example and an open task for a physical phone camera check. Next, review the two perspectives for clarity using the owner's and crew's screenshots and feedback.
 
 ## Current Execution Snapshot
 

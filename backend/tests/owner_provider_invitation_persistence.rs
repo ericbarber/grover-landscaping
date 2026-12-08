@@ -71,6 +71,11 @@ use yardfolio_api::PhotoUploadMetadata;
 mod common;
 
 async fn reset_provider_invitation_test_owners(pool: &PgPool, owner_user_ids: &[&str]) {
+    sqlx::query("DELETE FROM owner_task_requests WHERE owner_id = ANY($1)")
+        .bind(owner_user_ids)
+        .execute(pool)
+        .await
+        .unwrap();
     let activation_rows = sqlx::query(
         "SELECT customer_account_id, customer_property_id, owner_membership_id
          FROM owner_provider_relationship_activations
@@ -3619,7 +3624,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     assert!(sqlx::query(
         "UPDATE customer_portal_access_grants
          SET scope_id = property_id
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)
@@ -3853,7 +3858,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     sqlx::query(
         "UPDATE customer_portal_access_grants
          SET scope_type = 'property', scope_id = property_id
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)
@@ -3884,7 +3889,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     sqlx::query(
         "UPDATE customer_portal_access_grants
          SET scope_type = 'customer_account', scope_id = account_id
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)
@@ -4135,7 +4140,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     sqlx::query(
         "UPDATE customer_portal_access_grants
          SET status = 'revoked', revoked_at = NOW()
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)
@@ -4148,7 +4153,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     sqlx::query(
         "UPDATE customer_portal_access_grants
          SET status = 'active', revoked_at = NULL
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)
@@ -4370,6 +4375,107 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     .await
     .is_err());
 
+    {
+        use yardfolio_api::{
+            db::{ChecklistWriteResult, JobRepository, ResourceReadResult},
+            visit_task_requests as tasks, PhotoUploadRequest,
+        };
+        let job = &service_release.service_job_id;
+        let req = tasks::NewTaskRequest {
+            request_id: uuid::Uuid::new_v4().to_string(),
+            title: "Inspect drip emitter".into(),
+            media_id: disclosure_media_id.clone(),
+        };
+        assert!(!tasks::create(&pool, owner_b, &property.property_id, &req)
+            .await
+            .unwrap());
+        assert!(tasks::create(&pool, owner_a, &property.property_id, &req)
+            .await
+            .unwrap());
+        assert!(tasks::create(&pool, owner_a, &property.property_id, &req)
+            .await
+            .unwrap());
+        assert!(tasks::list(&pool, owner_b, job, false)
+            .await
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            tasks::list(&pool, "recipient-user-1", job, false)
+                .await
+                .unwrap()[0]
+                .title,
+            req.title
+        );
+        assert!(!tasks::pick_up(&pool, owner_b, job, &req.request_id)
+            .await
+            .unwrap());
+        assert!(
+            tasks::pick_up(&pool, "recipient-user-1", job, &req.request_id)
+                .await
+                .unwrap()
+        );
+        assert!(
+            tasks::pick_up(&pool, "recipient-user-1", job, &req.request_id)
+                .await
+                .unwrap()
+        );
+        let task = format!("owner_task_{}", req.request_id);
+        let jobs = JobRepository::connect(&config).await.unwrap();
+        assert_eq!(
+            jobs.update_checklist_item(job, &task, true, None, "recipient-user-1")
+                .await,
+            ChecklistWriteResult::MissingTaskPhoto
+        );
+        let ResourceReadResult::Loaded(ticket) = jobs
+            .create_photo_upload(
+                job.clone(),
+                PhotoUploadRequest {
+                    checklist_item_id: Some(task.clone()),
+                    file_name: "emitter-after.jpg".into(),
+                    content_type: "image/jpeg".into(),
+                    photo_type: "after".into(),
+                    client_mutation_id: None,
+                },
+            )
+            .await
+        else {
+            panic!("linked ticket missing")
+        };
+        assert!(matches!(
+            jobs.complete_photo_upload(job, &ticket.photo_id, PhotoUploadMetadata::default())
+                .await,
+            ResourceReadResult::Loaded(_)
+        ));
+        assert_eq!(
+            jobs.update_checklist_item(job, &task, true, None, "recipient-user-1")
+                .await,
+            ChecklistWriteResult::Persisted
+        );
+        assert_eq!(
+            tasks::list(&pool, owner_a, &property.property_id, true)
+                .await
+                .unwrap()[0]
+                .status,
+            "completed"
+        );
+        // Restore the initial four-task visit for the release assertions below.
+        sqlx::query("DELETE FROM job_photos WHERE id=$1")
+            .bind(ticket.photo_id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM owner_task_requests WHERE id=$1::text::uuid")
+            .bind(req.request_id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM job_checklist_items WHERE id=$1")
+            .bind(task)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE service_jobs SET checklist_items=4,completed_checklist_items=0,after_photos=0 WHERE id=$1").bind(job).execute(&pool).await.unwrap();
+    }
     let customer_visit_reference = sqlx::query_scalar::<_, String>(
         "SELECT customer_visit_reference
          FROM customer_service_visit_threads WHERE release_id = $1",
@@ -5236,7 +5342,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     sqlx::query(
         "UPDATE customer_portal_access_grants
          SET status = 'revoked', revoked_at = NOW()
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)
@@ -5269,7 +5375,7 @@ async fn repository_persists_limited_idempotent_owner_provider_invitations() {
     sqlx::query(
         "UPDATE customer_portal_access_grants
          SET status = 'active', revoked_at = NULL
-         WHERE activation_id = $1",
+         WHERE activation_id = $1 AND access_role = 'property_owner'",
     )
     .bind(&activation.activation_id)
     .execute(&pool)

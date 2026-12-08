@@ -144,7 +144,7 @@ pub fn scope_includes_property(
     }
 }
 
-const CUSTOMER_PORTAL_AUTHORIZATION_CTES: &str = r#"
+pub(crate) const CUSTOMER_PORTAL_AUTHORIZATION_CTES: &str = r#"
         WITH active_grants AS (
             SELECT portal.*
             FROM customer_portal_access_grants portal
