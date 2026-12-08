@@ -238,7 +238,6 @@ export function MobileWorkspaceHeader({
 
 interface MobileWorkspaceNavigationProps {
   activeView: MobileWorkspaceView;
-  hasSelectedJob: boolean;
   navigationItems: WorkspacePersona['navigation'];
   onChange: (view: MobileWorkspaceView) => void;
 }
@@ -258,7 +257,6 @@ export function DesktopWorkspaceNavigation({
   activeView,
   availablePersonas,
   hasEnvironmentBanner = false,
-  hasSelectedJob,
   navigationItems,
   onChange,
   onPersonaChange,
@@ -274,8 +272,7 @@ export function DesktopWorkspaceNavigation({
       </p>
       <nav aria-label="Desktop workspace" className="mt-7 space-y-1.5">
         {navigationItems.map((item) => {
-          const disabled = item.view === 'job' && !hasSelectedJob;
-          const active = activeView === item.view;
+          const active = (activeView === 'job' ? 'jobs' : activeView) === item.view;
 
           return (
             <button
@@ -285,7 +282,6 @@ export function DesktopWorkspaceNavigation({
                   ? 'bg-emerald-700 text-white shadow-sm'
                   : 'text-emerald-50 hover:bg-white/10 disabled:text-emerald-950/60'
               }`}
-              disabled={disabled}
               key={item.view}
               onClick={() => onChange(item.view)}
               type="button"
@@ -328,7 +324,6 @@ export function DesktopWorkspaceNavigation({
 
 export function MobileWorkspaceNavigation({
   activeView,
-  hasSelectedJob,
   navigationItems,
   onChange,
 }: MobileWorkspaceNavigationProps) {
@@ -369,8 +364,7 @@ export function MobileWorkspaceNavigation({
         style={{ gridTemplateColumns: `repeat(${navigationItems.length}, minmax(0, 1fr))` }}
       >
         {navigationItems.map((item) => {
-          const disabled = item.view === 'job' && !hasSelectedJob;
-          const active = activeView === item.view;
+          const active = (activeView === 'job' ? 'jobs' : activeView) === item.view;
 
           return (
             <button
@@ -380,7 +374,6 @@ export function MobileWorkspaceNavigation({
                   ? 'bg-emerald-800 text-white'
                   : 'text-slate-600 hover:bg-slate-100 disabled:text-slate-300'
               }`}
-              disabled={disabled}
               key={item.view}
               onClick={() => onChange(item.view)}
               type="button"

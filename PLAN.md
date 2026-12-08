@@ -12,7 +12,7 @@ The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's f
 
 ## Crew lead Home
 
-The signed-in crew lead now starts with the next unfinished stop from a published route for today, or the route status and available actions when that stop cannot be shown. The past-route demo and a current-route browser fixture were reviewed at phone width. Home retains the notification bell, bottom navigation, completed visits, and device setup.
+The signed-in crew lead now starts with the next unfinished stop from a published route for today, or the route status and available actions when that stop cannot be shown. The past-route demo and a current-route browser fixture were reviewed at phone width. Home retains the notification bell, bottom navigation, completed visits, and device setup. Jobs is the single navigation destination for assignments and their details. Selecting a card opens its visit, and returning to Jobs preserves the search and status filters.
 
 ## Task photo review
 

@@ -17,16 +17,15 @@ import { WorkspaceHomePanel } from './WorkspaceHomePanel';
 describe('workspace home actions', () => {
   it('shows field shortcuts for crew without duplicating Home', () => {
     const persona = workspacePersonasForRoles(['CrewLead'])[0];
-    expect(workspaceHomeActions(persona, true).map((action) => action.view)).toEqual([
+    expect(workspaceHomeActions(persona).map((action) => action.view)).toEqual([
       'route',
       'jobs',
-      'job',
     ]);
   });
 
-  it('hides job detail until a job is selected', () => {
+  it('uses Jobs as the crew member’s entry point', () => {
     const persona = workspacePersonasForRoles(['CrewMember'])[0];
-    expect(workspaceHomeActions(persona, false).map((action) => action.view)).toEqual([
+    expect(workspaceHomeActions(persona).map((action) => action.view)).toEqual([
       'route',
       'jobs',
     ]);
@@ -34,7 +33,7 @@ describe('workspace home actions', () => {
 
   it('keeps yard-owner shortcuts customer focused', () => {
     const persona = workspacePersonasForRoles(['PropertyOwner'])[0];
-    expect(workspaceHomeActions(persona, false).map((action) => action.view)).toEqual([
+    expect(workspaceHomeActions(persona).map((action) => action.view)).toEqual([
       'customer',
     ]);
   });
@@ -65,7 +64,7 @@ describe('workspace home actions', () => {
 
   it('puts the exact manager service queue before generic workspace summaries', () => {
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
-      assignedJobCount: 3, completedJobCount: 1, hasSelectedJob: false,
+      assignedJobCount: 3, completedJobCount: 1,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['Manager'])[0], signedInName: 'Manager',
       managerTodayQueue: {
@@ -86,7 +85,7 @@ describe('workspace home actions', () => {
 
   it('shows the route lookup immediately on crew-lead Home', () => {
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
-      assignedJobCount: 4, completedJobCount: 1, hasSelectedJob: false,
+      assignedJobCount: 4, completedJobCount: 1,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['CrewLead'])[0], signedInName: 'Crew Lead',
     }));
@@ -186,7 +185,7 @@ describe('workspace home actions', () => {
       title: 'Finish connecting your yard', progressAvailable: false,
     });
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
-      assignedJobCount: 0, completedJobCount: 0, hasSelectedJob: false,
+      assignedJobCount: 0, completedJobCount: 0,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['PropertyOwner'])[0],
       portalReadState: 'access_required', signedInName: 'Yard Owner',
@@ -204,7 +203,7 @@ describe('workspace home actions', () => {
 
   it('keeps property and provider setup reachable after portal access is active', () => {
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
-      assignedJobCount: 2, completedJobCount: 1, hasSelectedJob: false,
+      assignedJobCount: 2, completedJobCount: 1,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['PropertyOwner'])[0],
       portalReadState: 'ready', signedInName: 'Yard Owner',
@@ -221,7 +220,7 @@ describe('workspace home actions', () => {
       title: 'Property portfolio access is not active', progressAvailable: false,
     });
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
-      assignedJobCount: 0, completedJobCount: 0, hasSelectedJob: false,
+      assignedJobCount: 0, completedJobCount: 0,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['PropertyManager'])[0],
       portalReadState: 'access_required', signedInName: 'Property Manager',
@@ -237,7 +236,7 @@ describe('workspace home actions', () => {
     const nextStop = { jobId: 'job-2', customerName: 'Canyon yard', propertyAddress: '22 Review Lane' };
     const home = (source: 'api' | 'local', date: string) => renderToStaticMarkup(createElement(WorkspaceHomePanel, {
       persona: workspacePersonasForRoles(['CrewLead'])[0], routeOverview: { source, serviceDate: date, nextStop, completedStops: 1, totalStops: 2 },
-      signedInName: 'Leah', assignedJobCount: 3, completedJobCount: 1, hasSelectedJob: true, hasWorkspaceRole: true,
+      signedInName: 'Leah', assignedJobCount: 3, completedJobCount: 1, hasWorkspaceRole: true,
       pendingChangeCount: 1, onOpen: () => undefined, onOpenStop: () => undefined,
     }));
     expect(home('api', serviceDate)).toContain('22 Review Lane');
@@ -255,7 +254,7 @@ describe('workspace home actions', () => {
       tone: 'attention', progressAvailable: true,
     });
     const markup = renderToStaticMarkup(createElement(WorkspaceHomePanel, {
-      assignedJobCount: 3, completedJobCount: 0, hasSelectedJob: false,
+      assignedJobCount: 3, completedJobCount: 0,
       hasWorkspaceRole: true, onOpen: () => undefined, pendingChangeCount: 0,
       persona: workspacePersonasForRoles(['CrewLead'])[0], routeOverview,
       signedInName: 'Crew Lead',

@@ -692,6 +692,7 @@ export function App() {
     () => activePersona.navigation.map(({ view }) => view),
     [activePersona.navigation],
   );
+  const workspaceTabs = activePersona.navigation.filter(item => item.view !== 'job');
   const workspaceViewNavigation = useWorkspaceViewNavigation(
     activePersona.defaultView,
     availableWorkspaceViews,
@@ -792,6 +793,15 @@ export function App() {
     }
   }, [fieldJobsReadState, recordManagerActivity]);
   const jobDetailRef = useRef<HTMLDivElement>(null);
+  const previousView = useRef(mobileView);
+  useEffect(() => {
+    const from = previousView.current;
+    previousView.current = mobileView;
+    if (mobileView === 'job') jobDetailRef.current?.focus({ preventScroll: true });
+    if (mobileView === 'jobs' && from === 'job' && selectedJobId) {
+      document.getElementById(`open-assigned-${selectedJobId}`)?.focus({ preventScroll: true });
+    }
+  }, [mobileView, selectedJobId]);
   const providerEntryOpened = useRef(false);
   const homeWorkSummary = customerHomeWorkSummary(
     activePersona.id,
@@ -1724,8 +1734,7 @@ export function App() {
         activeView={mobileView}
         availablePersonas={availablePersonas}
         hasEnvironmentBanner={(auth.authMode !== 'cognito' && auth.authMode !== 'local_oidc')}
-        hasSelectedJob={Boolean(selectedJobId)}
-        navigationItems={activePersona.navigation}
+        navigationItems={workspaceTabs}
         onChange={(view) => {
           if (view === 'manager') {
             managerNavigation.openRoot();
@@ -1846,7 +1855,6 @@ export function App() {
               onOpenStop={fieldControls.jobDetails ? id => fieldJobNavigation.openJob(id) : undefined}
               assignedJobCount={homeWorkSummary.assigned}
               completedJobCount={homeWorkSummary.completed}
-              hasSelectedJob={Boolean(selectedJobId)}
               hasWorkspaceRole={workspaceRoles.length > 0}
               managerTodayQueue={showManagerTodayQueue ? {
                 items: managerTodayItems,
@@ -1890,7 +1898,7 @@ export function App() {
             className={workspaceSurfaces.fieldOperations && mobileView === 'jobs' ? 'block' : 'hidden'}
             jobs={jobs}
             jobsUnavailable={jobsUnavailable}
-            onSelectJob={fieldJobNavigation.openJob}
+            onSelectJob={availableWorkspaceViews.includes('job') ? fieldJobNavigation.openJob : undefined}
             recovery={(
               <FieldOfflineRecoveryPanel
                 checklistMutations={offlineChecklistMutations}
@@ -1911,7 +1919,6 @@ export function App() {
                 selectedJob={selectedJob}
               />
             )}
-            selectedJobId={selectedJobId}
             statusMessage={statusMessage}
           />
 
@@ -2430,7 +2437,7 @@ export function App() {
           ) : null}
         </div>
 
-        <div className={`${workspaceSurfaces.fieldOperations && mobileView === 'job' ? 'block' : 'hidden'} min-w-0 scroll-mt-16 lg:mx-auto lg:w-full lg:max-w-4xl`} id="job-detail" ref={jobDetailRef}>
+        <div className={`${workspaceSurfaces.fieldOperations && mobileView === 'job' ? 'block' : 'hidden'} min-w-0 scroll-mt-16 lg:mx-auto lg:w-full lg:max-w-4xl`} id="job-detail" role="region" aria-label="Job details" tabIndex={-1} ref={jobDetailRef}>
           {jobDetailUnavailable ? (
             <WorkspaceStatusNotice
               className="mb-3"
@@ -2495,8 +2502,7 @@ export function App() {
       </section>
       <MobileWorkspaceNavigation
         activeView={mobileView}
-        hasSelectedJob={Boolean(selectedJobId)}
-        navigationItems={activePersona.navigation}
+        navigationItems={workspaceTabs}
         onChange={(view) => {
           if (view === 'manager') {
             managerNavigation.openRoot();

@@ -159,6 +159,14 @@ test('an unscoped role claim receives Home only until membership is assigned', a
 });
 
 test('desktop local review changes the rendered workspace, not only its title', async ({ page }) => {
+  const job = {
+    id: 'review-job', customer_name: 'North Yard', property_address: '101 North Street',
+    status: 'scheduled', scheduled_date: '2026-06-15', before_photos: 0, after_photos: 0,
+    checklist_items: 0, completed_checklist_items: 0, organization_id: 'org_demo_landscaping',
+  };
+  await page.route('http://localhost:8080/jobs', route => route.fulfill({ json: [job] }));
+  await page.route('http://localhost:8080/jobs/review-job', route => route.fulfill({ json: { ...job, checklist: [] } }));
+
   await page.goto('/app');
   await expect(page.getByLabel('Local reviewer account')).toBeVisible();
 
@@ -197,7 +205,7 @@ test('desktop local review changes the rendered workspace, not only its title', 
       await desktopNavigation.getByRole('button', { name: 'Jobs', exact: true }).click();
       await expect(page.locator('#today-route')).toBeHidden();
       await expect(page.locator('#assigned-jobs')).toBeVisible();
-      await desktopNavigation.getByRole('button', { name: 'Job', exact: true }).click();
+      await page.getByRole('button', { name: /^Open job for / }).first().click();
       await expect(page.locator('#assigned-jobs')).toBeHidden();
       await expect(page.locator('#job-detail')).toBeVisible();
     } else {
@@ -725,7 +733,7 @@ test('authenticated navigation moves from a phone bar to a tablet rail', async (
 
   const navigation = page.getByRole('navigation', { name: 'Mobile workspace' });
   await expect(navigation).toBeVisible();
-  await expect(navigation.locator('svg')).toHaveCount(5);
+  await expect(navigation.locator('svg')).toHaveCount(4);
   const homeStatus = page.getByRole('status').filter({ hasText: 'You’re clear for now' });
   await expect(homeStatus).toBeVisible();
   await expect(homeStatus.locator('svg')).toHaveCount(1);
@@ -913,7 +921,7 @@ test('field Route prioritizes progress, current stop, and up-next work', async (
 
   await route.getByRole('button', { name: 'Open job details for Oak Street Residence' }).click();
   const mobileNavigation = page.getByRole('navigation', { name: 'Mobile workspace' });
-  await expect(mobileNavigation.getByRole('button', { name: 'Job', exact: true }))
+  await expect(mobileNavigation.getByRole('button', { name: 'Jobs', exact: true }))
     .toHaveAttribute('aria-current', 'page');
   const jobDetail = page.locator('#job-detail');
   await expect(jobDetail.getByRole('heading', { name: 'Oak Street Residence' })).toBeVisible();
@@ -1065,7 +1073,7 @@ test('field Job keeps context and primary actions while opening one workflow pan
   await page.goto('/app');
   await page.getByRole('navigation', { name: 'Mobile workspace' })
     .getByRole('button', { name: 'Jobs', exact: true }).click();
-  await page.getByRole('button', { name: 'Open job', exact: true }).click();
+  await page.getByRole('button', { name: /^Open job for / }).click();
 
   const detail = page.locator('#job-detail');
   await expect(detail.getByText('Current job', { exact: true })).toBeVisible();
@@ -1138,9 +1146,10 @@ test('desktop job selection opens Job and repeated selection restores Overview',
   const navigation = page.getByRole('navigation', { name: 'Desktop workspace' });
   const assignedJobs = page.locator('#assigned-jobs').locator('..');
   await navigation.getByRole('button', { name: 'Jobs', exact: true }).click();
-  await assignedJobs.getByRole('button', { name: 'Open job', exact: true }).click();
+  await assignedJobs.getByRole('button', { name: /^Open job for / }).click();
 
-  const jobDestination = navigation.getByRole('button', { name: 'Job', exact: true });
+  await expect(navigation.getByRole('button', { name: 'Job', exact: true })).toHaveCount(0);
+  const jobDestination = navigation.getByRole('button', { name: 'Jobs', exact: true });
   const detail = page.locator('#job-detail');
   await expect(jobDestination).toHaveAttribute('aria-current', 'page');
   await expect(detail).toBeVisible();
@@ -1150,7 +1159,7 @@ test('desktop job selection opens Job and repeated selection restores Overview',
   await detail.getByRole('tab', { name: /Photos/ }).click();
   await expect(detail.getByRole('tabpanel', { name: /Photos/ })).toBeVisible();
   await navigation.getByRole('button', { name: 'Jobs', exact: true }).click();
-  await assignedJobs.getByRole('button', { name: 'Job open', exact: true }).click();
+  await assignedJobs.getByRole('button', { name: /^Open job for / }).click();
 
   await expect(jobDestination).toHaveAttribute('aria-current', 'page');
   await expect(detail.getByRole('tabpanel', { name: /Overview/ })).toBeVisible();
@@ -1309,7 +1318,7 @@ test('manager Schedule opens a responsive route board and planning inspector', a
   await workload.getByRole('button', { name: 'Oak Street Residence', exact: true }).click();
 
   const navigation = page.getByRole('navigation', { name: 'Desktop workspace' });
-  await expect(navigation.getByRole('button', { name: 'Job', exact: true }))
+  await expect(navigation.getByRole('button', { name: 'Jobs', exact: true }))
     .toHaveAttribute('aria-current', 'page');
   const jobDetail = page.locator('#job-detail');
   await expect(jobDetail.getByRole('heading', { name: 'Oak Street Residence' })).toBeVisible();
@@ -1551,7 +1560,7 @@ test('manager completion review and Recovery open the selected Job workflow', as
   await todayQueue.getByRole('button', { name: 'Open report' }).click();
 
   const jobDetail = page.locator('#job-detail');
-  await expect(navigation.getByRole('button', { name: 'Job', exact: true }))
+  await expect(navigation.getByRole('button', { name: 'Jobs', exact: true }))
     .toHaveAttribute('aria-current', 'page');
   await expect(jobDetail.getByRole('tabpanel', { name: /Report/ })).toBeVisible();
   await expect(jobDetail.getByRole('tabpanel', { name: /Overview/ })).toBeHidden();
@@ -1578,7 +1587,7 @@ test('manager completion review and Recovery open the selected Job workflow', as
   await expect(recovery.getByRole('heading', { name: 'Gate access needs confirmation' })).toBeVisible();
   await recovery.getByRole('button', { name: 'Open affected work' }).click();
 
-  await expect(navigation.getByRole('button', { name: 'Job', exact: true }))
+  await expect(navigation.getByRole('button', { name: 'Jobs', exact: true }))
     .toHaveAttribute('aria-current', 'page');
   await expect(jobDetail.getByRole('tabpanel', { name: /Overview/ })).toBeVisible();
   await expect(jobDetail.getByRole('tabpanel', { name: /Report/ })).toBeHidden();

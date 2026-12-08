@@ -17,10 +17,9 @@ const viewDescriptions: Record<WorkspaceView, string> = {
   customer: 'Review properties, service, reports, and bids',
 };
 
-export function workspaceHomeActions(persona: WorkspacePersona, hasSelectedJob: boolean) {
+export function workspaceHomeActions(persona: WorkspacePersona) {
   return persona.navigation
-    .filter((item) => item.view !== 'home')
-    .filter((item) => item.view !== 'job' || hasSelectedJob)
+    .filter((item) => item.view !== 'home' && item.view !== 'job')
     .map((item) => ({
       ...item,
       description: viewDescriptions[item.view],

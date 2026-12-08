@@ -26,7 +26,6 @@ import { WorkspaceStatusBadge, WorkspaceStatusNotice } from './WorkspaceStatus';
 export function WorkspaceHomePanel({
   assignedJobCount,
   completedJobCount,
-  hasSelectedJob,
   hasWorkspaceRole,
   managerTodayQueue,
   onOpen,
@@ -39,7 +38,6 @@ export function WorkspaceHomePanel({
 }: {
   assignedJobCount: number;
   completedJobCount: number;
-  hasSelectedJob: boolean;
   hasWorkspaceRole: boolean;
   managerTodayQueue?: {
     items: ManagerTodayQueueItem[];
@@ -80,7 +78,7 @@ export function WorkspaceHomePanel({
   if (persona.id === 'crew-lead') {
     return <CrewLeadHome route={routeOverview} pending={pendingChangeCount} onOpen={onOpen} onOpenStop={onOpenStop} />;
   }
-  const actions = workspaceHomeActions(persona, hasSelectedJob);
+  const actions = workspaceHomeActions(persona);
   const primaryAction = actions[0];
   const secondaryActions = actions.slice(1);
   const now = new Date();

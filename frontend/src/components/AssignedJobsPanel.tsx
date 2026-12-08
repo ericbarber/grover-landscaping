@@ -9,27 +9,19 @@ import { WorkspaceStatusBadge, WorkspaceStatusNotice } from './WorkspaceStatus';
 
 function AssignedJobCard({
   job,
-  isSelected,
   onSelect,
   position,
 }: {
   job: YardCareJob;
-  isSelected: boolean;
-  onSelect: (jobId: string) => void;
+  onSelect?: (jobId: string) => void;
   position: number;
 }) {
   const progress = getCompletionProgress(job);
 
   return (
-    <article
-      className={`rounded-2xl border bg-paper p-4 shadow-sm ${
-        isSelected ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200'
-      }`}
-    >
+    <article className="relative rounded-2xl border border-slate-200 bg-paper p-4 shadow-sm focus-within:ring-2 focus-within:ring-emerald-700">
       <div className="flex items-start gap-3">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-black ${
-          isSelected ? 'bg-forest text-white' : 'bg-slate-100 text-forest'
-        }`}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-black text-forest">
           {position}
         </span>
         <div className="min-w-0 flex-1">
@@ -56,13 +48,15 @@ function AssignedJobCard({
         <div className="h-full rounded-full bg-emerald-700" style={{ width: `${progress}%` }} />
       </div>
 
-      <button
-        className="mt-4 min-h-11 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900"
+      {onSelect && <button
+        id={`open-assigned-${job.id}`}
+        aria-label={`Open job for ${job.customerName}, ${job.propertyAddress}`}
+        className="after:absolute after:inset-0 after:rounded-2xl mt-4 min-h-11 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900"
         onClick={() => onSelect(job.id)}
         type="button"
       >
-        {isSelected ? 'Job open' : 'Open job'}
-      </button>
+        Open job
+      </button>}
     </article>
   );
 }
@@ -73,15 +67,13 @@ export function AssignedJobsPanel({
   jobsUnavailable,
   onSelectJob,
   recovery,
-  selectedJobId,
   statusMessage,
 }: {
   className?: string;
   jobs: YardCareJob[];
   jobsUnavailable: boolean;
-  onSelectJob: (jobId: string) => void;
+  onSelectJob?: (jobId: string) => void;
   recovery?: ReactNode;
-  selectedJobId: string | null;
   statusMessage: string;
 }) {
   const [search, setSearch] = useState('');
@@ -143,7 +135,6 @@ export function AssignedJobsPanel({
           <AssignedJobCard
             key={job.id}
             job={job}
-            isSelected={job.id === selectedJobId}
             onSelect={onSelectJob}
             position={jobs.findIndex((item) => item.id === job.id) + 1}
           />

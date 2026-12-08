@@ -33,7 +33,6 @@ describe('AssignedJobsPanel', () => {
       jobsUnavailable: false,
       onSelectJob: () => undefined,
       recovery: createElement('p', null, 'Recovery summary'),
-      selectedJobId: 'job-1',
       statusMessage: 'Connected to the API.',
     }));
 
@@ -42,7 +41,7 @@ describe('AssignedJobsPanel', () => {
     expect(markup).toContain('North Yard');
     expect(markup).toContain('South Yard');
     expect(markup).toContain('2 shown');
-    expect(markup).toContain('Job open');
+    expect(markup).toContain('Open job for North Yard, 101 North Street');
   });
 
   it('shows a persisted-data failure without substituting work', () => {
@@ -50,7 +49,6 @@ describe('AssignedJobsPanel', () => {
       jobs: [],
       jobsUnavailable: true,
       onSelectJob: () => undefined,
-      selectedJobId: null,
       statusMessage: 'Persisted field work is unavailable.',
     }));
 

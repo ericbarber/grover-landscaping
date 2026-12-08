@@ -132,7 +132,6 @@ describe('mobileWorkspaceContext', () => {
       activePersonaId: personas[0].id,
       activeView: 'home',
       availablePersonas: personas,
-      hasSelectedJob: false,
       navigationItems: personas[0].navigation,
       onChange: () => undefined,
       onPersonaChange: () => undefined,
