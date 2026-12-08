@@ -202,7 +202,7 @@ export function MobileDiagnosticsPage() {
           />
           <DiagnosticRow
             healthy={installedMode}
-            guidance="Install from the prompt, or in iPhone Safari use Share then Add to Home Screen."
+            guidance="Open the save guide for instructions for your device, or use the browser’s install option when available."
             label="Home-screen app"
             value={installedMode ? 'Installed mode' : 'Browser mode'}
           />

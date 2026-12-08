@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HomeScreenGuide, inHomeScreenApp, isAppleMobile } from './HomeScreenGuide';
+import { HomeScreenGuide, inHomeScreenApp } from './HomeScreenGuide';
 import { FIELD_APP_DISPLAY_NAME } from '../appIdentity';
 
 const LEGACY_DISMISSED_KEY = 'yardfolio-install-guidance-dismissed';
@@ -62,8 +62,8 @@ export function InstallAppBanner() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installError, setInstallError] = useState<string | null>(null);
   const [isInstalling, setIsInstalling] = useState(false);
-  const [showIosGuide, setShowIosGuide] = useState(
-    () => shouldOfferInstall() && !inHomeScreenApp() && isAppleMobile(),
+  const [showGuide, setShowGuide] = useState(
+    () => shouldOfferInstall() && !inHomeScreenApp(),
   );
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export function InstallAppBanner() {
     const markInstalled = () => {
       rememberSaved();
       setInstallPrompt(null);
-      setShowIosGuide(false);
+      setShowGuide(false);
     };
     window.addEventListener('beforeinstallprompt', offerInstall);
     window.addEventListener('appinstalled', markInstalled);
@@ -89,12 +89,12 @@ export function InstallAppBanner() {
   function remindLater() {
     scheduleReminder();
     setInstallPrompt(null);
-    setShowIosGuide(false);
+    setShowGuide(false);
   }
 
   function confirmSaved() {
     rememberSaved();
-    setShowIosGuide(false);
+    setShowGuide(false);
   }
 
   async function install() {
@@ -107,7 +107,7 @@ export function InstallAppBanner() {
       setInstallPrompt(null);
       if (choice.outcome === 'accepted') {
         rememberSaved();
-        setShowIosGuide(false);
+        setShowGuide(false);
       } else {
         remindLater();
       }
@@ -118,14 +118,14 @@ export function InstallAppBanner() {
     }
   }
 
-  if (!installPrompt && !showIosGuide) return null;
+  if (!installPrompt && !showGuide) return null;
 
   return (
     <aside aria-labelledby="install-app-title" className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-forest">
       <div className="mx-auto grid max-w-3xl gap-2">
-        <p className="font-bold" id="install-app-title">Install {FIELD_APP_DISPLAY_NAME}</p>
-        <p className="text-sm">Open your workspace from your Home Screen and enable visit alerts.</p>
-        {showIosGuide && <HomeScreenGuide>
+        <p className="font-bold" id="install-app-title">Save {FIELD_APP_DISPLAY_NAME} on this device</p>
+        <p className="text-sm">Keep your workspace easy to find the next time you need it.</p>
+        {showGuide && <HomeScreenGuide>
           <button className="yardfolio-button-secondary mb-3" onClick={confirmSaved} type="button">I’ve saved it</button>
         </HomeScreenGuide>}
         <div className="flex flex-wrap items-center gap-3">

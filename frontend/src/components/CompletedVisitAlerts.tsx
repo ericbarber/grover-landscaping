@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HomeScreenGuide, inHomeScreenApp, isAppleMobile } from './HomeScreenGuide';
+import { HomeScreenGuide, inHomeScreenApp } from './HomeScreenGuide';
 import { authenticatedFetch } from '../api/authenticatedFetch';
 import { APP_DISPLAY_NAME } from '../appIdentity';
 import { API_BASE_URL } from '../api/baseUrl';
@@ -62,7 +62,7 @@ export function PhoneAlerts() {
           setMessage('Phone alerts turned off on this device.');
         } else if (subscription) {
           await deviceRequest('/me/phone-push/test', 'POST', subscription.endpoint);
-          setMessage('Test alert sent. The Home Screen badge shows your unread inbox count. A test alert adds no new message.');
+          setMessage('Test alert sent. Supported app icons show your unread inbox count. A test alert adds no new message.');
         } else { setSubscribed(false); setMessage('Enable phone alerts first.'); }
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to update phone alerts.'); }
@@ -70,8 +70,8 @@ export function PhoneAlerts() {
   }
   return <details className="mt-4">
     <summary className="min-h-11 cursor-pointer font-bold">Phone notifications</summary>
-    {isAppleMobile() && !inHomeScreenApp() && <HomeScreenGuide />}
-    {!secure ? <p>Ask your team for the secure {APP_DISPLAY_NAME} link, then open Notifications to enable alerts.</p> : !supported ? <p>On iPhone, add {APP_DISPLAY_NAME} to your Home Screen and open it there. You can always read updates here.</p> : <>
+    {!inHomeScreenApp() && <HomeScreenGuide />}
+    {!secure ? <p>Ask your team for the secure {APP_DISPLAY_NAME} link, then open Notifications to enable alerts.</p> : !supported ? <p>This browser session doesn’t support push alerts. You can still read your updates in the inbox.</p> : <>
       <p className="text-sm">Get a private alert when your crew finishes a visit or you receive an assignment.</p>
       {permission==='denied' && <p>Notifications are blocked on this device. Allow alerts in your device or browser settings, then reopen the app.</p>}
       <div className="mt-2 flex flex-wrap gap-2">
