@@ -35,13 +35,31 @@ infra/terraform/modules/cognito
 infra/terraform/modules/s3-photos
 ```
 
-Development:
+### Disposable development sign-in
+
+Choose the development AWS profile and account ID. Set `TF_VAR_app_origin` to the exact HTTPS address that already opens Grover on the phone (omit the trailing slash). Desktop-only testing defaults to `http://localhost:5173`.
 
 ```bash
+export AWS_PROFILE='<development-profile>'
+export TF_VAR_dev_account_id='<development-account-id>'
+export TF_VAR_app_origin='https://<review-host>'
+aws sts get-caller-identity
 terraform -chdir=infra/terraform/environments/dev init
-terraform -chdir=infra/terraform/environments/dev plan
-terraform -chdir=infra/terraform/environments/dev apply
+terraform -chdir=infra/terraform/environments/dev plan -out=create.tfplan
+terraform -chdir=infra/terraform/environments/dev apply create.tfplan
+terraform -chdir=infra/terraform/environments/dev output
 ```
+
+Use the issuer, client ID and login domain to configure Grover. Follow the [hosted pilot runbook](../docs/hosted-pilot-runbook.md) to bind each synthetic identity to its Grover membership. This environment provisions Cognito only. The Grover web app and API need their own reachable HTTPS hosting.
+
+Keep the development Terraform state between sessions and keep state and saved plans private. To retire this pool and its test users, use the same directory, state, profile and variable values. Inspect the deletion plan before applying it.
+
+```bash
+terraform -chdir=infra/terraform/environments/dev plan -destroy -out=remove.tfplan
+terraform -chdir=infra/terraform/environments/dev apply remove.tfplan
+```
+
+Rebuilding creates fresh identities. Reconfigure Grover with the new outputs and bind the replacement users before testing.
 
 Production requires an HTTPS application origin:
 
