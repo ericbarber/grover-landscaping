@@ -847,7 +847,7 @@ impl JobRepository {
                 Ok(Some(snapshot)) => ResourceReadResult::Loaded(snapshot),
                 Ok(None) => ResourceReadResult::NotFound,
                 Err(error) => {
-                    tracing::error!(%error, share_token, "persisted shared-report snapshot lookup failed");
+                    tracing::error!(%error, "persisted shared-report snapshot lookup failed");
                     ResourceReadResult::Unavailable
                 }
             };

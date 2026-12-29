@@ -1548,10 +1548,10 @@ impl OwnerAcquisitionRepository {
     ) -> OwnerReadResult<OwnerYardBriefRecord> {
         let Some(pool) = &self.pool else {
             let local = self.local.read().await;
-            if !local
+            if local
                 .properties
                 .get(property_id)
-                .is_some_and(|property| property.owner_user_id == owner_user_id)
+                .is_none_or(|property| property.owner_user_id != owner_user_id)
             {
                 return OwnerReadResult::NotFound;
             }
@@ -1594,10 +1594,10 @@ impl OwnerAcquisitionRepository {
     ) -> OwnerMutationResult<OwnerYardBriefRecord> {
         let Some(pool) = &self.pool else {
             let mut local = self.local.write().await;
-            if !local
+            if local
                 .properties
                 .get(property_id)
-                .is_some_and(|property| property.owner_user_id == owner_user_id)
+                .is_none_or(|property| property.owner_user_id != owner_user_id)
             {
                 return OwnerMutationResult::NotFound;
             }
@@ -1633,10 +1633,10 @@ impl OwnerAcquisitionRepository {
     ) -> OwnerReadResult<Vec<OwnerIntakeMediaRecord>> {
         let Some(pool) = &self.pool else {
             let local = self.local.read().await;
-            if !local
+            if local
                 .properties
                 .get(property_id)
-                .is_some_and(|property| property.owner_user_id == owner_user_id)
+                .is_none_or(|property| property.owner_user_id != owner_user_id)
             {
                 return OwnerReadResult::NotFound;
             }
@@ -1686,10 +1686,10 @@ impl OwnerAcquisitionRepository {
 
         let Some(pool) = &self.pool else {
             let mut local = self.local.write().await;
-            if !local
+            if local
                 .properties
                 .get(property_id)
-                .is_some_and(|property| property.owner_user_id == owner_user_id)
+                .is_none_or(|property| property.owner_user_id != owner_user_id)
             {
                 return OwnerMutationResult::NotFound;
             }
@@ -1859,10 +1859,10 @@ impl OwnerAcquisitionRepository {
     ) -> OwnerReadResult<Vec<OwnerProviderInvitationRecord>> {
         let Some(pool) = &self.pool else {
             let local = self.local.read().await;
-            if !local
+            if local
                 .properties
                 .get(property_id)
-                .is_some_and(|property| property.owner_user_id == owner_user_id)
+                .is_none_or(|property| property.owner_user_id != owner_user_id)
             {
                 return OwnerReadResult::NotFound;
             }
@@ -1926,10 +1926,10 @@ impl OwnerAcquisitionRepository {
     ) -> OwnerReadResult<Vec<OwnerProviderConnectionProgressEntry>> {
         let Some(pool) = &self.pool else {
             let local = self.local.read().await;
-            if !local
+            if local
                 .properties
                 .get(property_id)
-                .is_some_and(|property| property.owner_user_id == owner_user_id)
+                .is_none_or(|property| property.owner_user_id != owner_user_id)
             {
                 return OwnerReadResult::NotFound;
             }
@@ -4720,7 +4720,7 @@ pub fn validate_provider_disclosure_grant_request(
         .iter()
         .all(|category| OWNER_PROVIDER_DISCLOSURE_CATEGORIES.contains(&category.as_str()));
     let photo_selection_consistent =
-        approved.contains("selected_yard_photos") == !request.selected_media_ids.is_empty();
+        approved.contains("selected_yard_photos") != request.selected_media_ids.is_empty();
     request.owner_affirmed
         && request.purpose == "yard_assessment"
         && request.consent_text_version == OWNER_PROVIDER_CONSENT_TEXT_VERSION

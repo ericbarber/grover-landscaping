@@ -16,7 +16,7 @@ const PHOTO_THUMBNAIL_JPEG_QUALITY: u8 = 78;
 #[derive(Clone, Debug)]
 pub enum PhotoStorageConfig {
     Local,
-    S3(S3PhotoStorageConfig),
+    S3(Box<S3PhotoStorageConfig>),
 }
 
 #[derive(Clone, Debug)]
@@ -81,7 +81,7 @@ impl PhotoStorageConfig {
                 let display_expires_seconds =
                     env_u32("S3_PHOTO_DISPLAY_EXPIRES_SECONDS").unwrap_or(900);
 
-                Ok(Self::S3(S3PhotoStorageConfig {
+                Ok(Self::S3(Box::new(S3PhotoStorageConfig {
                     endpoint: endpoint_from_env("S3_PHOTO_ENDPOINT")?,
                     internal_endpoint: endpoint_from_env("S3_PHOTO_INTERNAL_ENDPOINT")?,
                     bucket,
@@ -92,7 +92,7 @@ impl PhotoStorageConfig {
                     key_prefix,
                     upload_expires_seconds,
                     display_expires_seconds,
-                }))
+                })))
             }
             Ok(mode) if mode.eq_ignore_ascii_case("local") => Ok(Self::Local),
             Ok(mode) if mode.eq_ignore_ascii_case("local-placeholder") => Ok(Self::Local),
@@ -916,7 +916,7 @@ mod tests {
 
     #[test]
     fn s3_storage_ticket_returns_presigned_put_url() {
-        let config = PhotoStorageConfig::S3(S3PhotoStorageConfig {
+        let config = PhotoStorageConfig::S3(Box::new(S3PhotoStorageConfig {
             endpoint: None,
             internal_endpoint: None,
             bucket: "yardfolio-dev-photos".to_string(),
@@ -927,7 +927,7 @@ mod tests {
             key_prefix: "evidence".to_string(),
             upload_expires_seconds: 600,
             display_expires_seconds: 300,
-        });
+        }));
 
         let ticket = config.upload_ticket("job_1001", "after", 99, "after.jpg", "image/jpeg");
 
@@ -960,7 +960,7 @@ mod tests {
 
     #[test]
     fn s3_display_url_is_presigned_for_s3_rows_only() {
-        let config = PhotoStorageConfig::S3(S3PhotoStorageConfig {
+        let config = PhotoStorageConfig::S3(Box::new(S3PhotoStorageConfig {
             endpoint: None,
             internal_endpoint: None,
             bucket: "yardfolio-dev-photos".to_string(),
@@ -971,7 +971,7 @@ mod tests {
             key_prefix: "photos".to_string(),
             upload_expires_seconds: 600,
             display_expires_seconds: 120,
-        });
+        }));
 
         let display_url = config.display_url("s3-presigned", "photos/jobs/job_1001/before/a.jpg");
         assert!(display_url.starts_with(

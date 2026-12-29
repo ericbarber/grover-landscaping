@@ -1,5 +1,35 @@
 # Version History
 
+- 2026-12-29 — Combined crew Home and Jobs, task photos, owner requests,
+  phone sign-in guidance, optional HTTPS development authentication and the
+  notification inbox with the current site. New report deliveries use random
+  share tokens. Request tracing records route templates. Customer access to
+  visit recommendations uses the verified identity and the existing property
+  grant checks. Local verification passed 446 Rust tests with PostgreSQL 16
+  and 720 frontend tests. Physical-device acceptance and hosted deployment
+  require separate evidence.
+
+- 2026-11-23: Integrated the modern Yardfolio-era application history onto
+  current `main` while preserving the Grover display-identity boundary, the
+  Tailwind 4 security-toolchain upgrade, Ubuntu 24.04 CI runners, and the full
+  professional UI review delivery. Tailwind 4's additional uncompressed theme
+  output is recorded at 86,590 B with the compressed CSS gate unchanged at
+  15,000 B. TypeScript, 171 frontend files / 710 tests, the production build,
+  strict Clippy, and 438 backend tests pass in the clean integration worktree.
+  The focused browser suite could not launch on the host because Playwright's
+  `libnspr4.so` dependency is unavailable; protected `main` CI remains the
+  required browser gate. The first protected run then made repository checks
+  self-contained by installing ripgrep, removed backend router tests' hidden
+  dependency on a prebuilt frontend, and compacted the desktop hero for
+  720-pixel-tall viewports after 88 of 92 cross-browser journeys passed. The
+  live-database persistence fixture now scopes account/property transitions to
+  the owner grant so the delegated manager grant remains property-scoped. The
+  short-viewport desktop hero now reserves the header border's fractional
+  layout footprint and compact content clearance. CI runs cross-browser lab
+  budgets on one worker, and the interaction gate measures the tab's DOM
+  response without conflating it with headless display-server frame scheduling.
+  WebKit acquisition journeys synchronize on the mocked assessment and proposal
+  responses before asserting their async panels.
 - 2026-11-10: Implemented the professional UI review's repository-owned GL-01,
   GL-03, GL-04, and GL-05 recommendations. Yard Owners now review and explicitly
   send a privacy-limited known-provider invitation from Connect care with stable

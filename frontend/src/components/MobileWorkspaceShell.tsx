@@ -336,7 +336,7 @@ export function MobileWorkspaceNavigation({
     const updateHeight = () => {
       root.style.setProperty(
         '--yardfolio-mobile-workspace-nav-height',
-        `${Math.ceil(navigation.getBoundingClientRect().height)}px`,
+        `${navigation.offsetHeight}px`,
       );
     };
     updateHeight();

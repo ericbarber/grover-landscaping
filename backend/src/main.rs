@@ -1,7 +1,7 @@
 mod inbox;
 mod phone_push;
 use axum::{
-    extract::{Extension, Path, Query, State},
+    extract::{Extension, MatchedPath, Path, Query, State},
     http::{
         header::{AUTHORIZATION, CONTENT_TYPE},
         HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri,
@@ -720,7 +720,7 @@ async fn app_from_env() -> Result<Router, DynError> {
 
 #[cfg(test)]
 fn app_with_state(state: Arc<AppState>, persistence: &'static str) -> Router {
-    let frontend_dist = PathBuf::from("../frontend/dist");
+    let frontend_dist = test_frontend_dist();
     let public_site = PublicSite::new(frontend_dist.clone(), "http://localhost:5173", false)
         .expect("test public-site configuration should be valid");
     app_with_runtime(
@@ -733,6 +733,33 @@ fn app_with_state(state: Arc<AppState>, persistence: &'static str) -> Router {
         public_site,
         false,
     )
+}
+
+#[cfg(test)]
+fn test_frontend_dist() -> PathBuf {
+    static FRONTEND_DIST: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+    FRONTEND_DIST
+        .get_or_init(|| {
+            let directory = std::env::temp_dir().join(format!(
+                "yardfolio-router-test-frontend-{}",
+                std::process::id()
+            ));
+            std::fs::create_dir_all(&directory)
+                .expect("test frontend directory should be created");
+            std::fs::write(
+                directory.join("index.html"),
+                "<!doctype html><html><head><title>Fallback</title><meta name=\"description\" content=\"Fallback\" /><meta property=\"og:title\" content=\"Fallback\" /><meta property=\"og:description\" content=\"Fallback\" /><meta property=\"og:image\" content=\"/image.webp\" /><meta name=\"twitter:title\" content=\"Fallback\" /><meta name=\"twitter:description\" content=\"Fallback\" /><meta name=\"twitter:image\" content=\"/image.webp\" /></head><body><div id=\"root\"></div></body></html>",
+            )
+            .expect("test frontend index should be written");
+            std::fs::write(
+                directory.join("robots.txt"),
+                "User-agent: *\nAllow: /\n",
+            )
+            .expect("test robots policy should be written");
+            directory
+        })
+        .clone()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1383,7 +1410,7 @@ fn app_with_runtime(
             HeaderName::from_static("referrer-policy"),
             HeaderValue::from_static("same-origin"),
         ))
-        .layer(TraceLayer::new_for_http());
+        .layer(TraceLayer::new_for_http().make_span_with(request_span));
 
     if production {
         router = router.layer(SetResponseHeaderLayer::if_not_present(
@@ -1399,6 +1426,24 @@ fn app_with_runtime(
     router = router.layer(middleware::from_fn_with_state(auth, require_api_auth));
 
     router
+}
+
+// Report links, invitations and sign-in callbacks can carry credentials.
+// Never fall back to a raw request URI, even when the route is unknown.
+fn request_trace_route(request: &axum::extract::Request) -> &str {
+    request
+        .extensions()
+        .get::<MatchedPath>()
+        .map_or("unmatched", MatchedPath::as_str)
+}
+
+fn request_span(request: &axum::extract::Request) -> tracing::Span {
+    tracing::debug_span!(
+        target: "tower_http::trace",
+        "request",
+        method = %request.method(),
+        route = request_trace_route(request)
+    )
 }
 
 fn should_expose_database_identity(
@@ -10733,7 +10778,8 @@ async fn update_checklist_item(
                 error: "capture_step_managed",
                 message: "The visit updates this step when a matching photo is saved.".into(),
             }),
-        ).into_response();
+        )
+            .into_response();
     }
     if persisted == ChecklistWriteResult::MissingTaskPhoto {
         return (
@@ -11128,6 +11174,28 @@ mod tests {
 
     fn seed_app() -> Router {
         app_with_state(seed_state(), "seed-local")
+    }
+
+    #[tokio::test]
+    async fn request_traces_use_route_templates_without_share_credentials() {
+        for (uri, expected) in [
+            ("/reports/private-share-value", "/reports/{share_token}"),
+            (
+                "/report-view/private-share-value",
+                "/report-view/{share_token}",
+            ),
+            ("/auth/callback?code=private-login-value", "/auth/callback"),
+        ] {
+            let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+            assert_eq!(request_trace_route(&request), "unmatched");
+            let app = seed_app().layer(middleware::map_request(
+                move |request: axum::extract::Request| async move {
+                    assert_eq!(request_trace_route(&request), expected);
+                    request
+                },
+            ));
+            let _ = app.oneshot(request).await.unwrap();
+        }
     }
 
     fn seed_app_with_frontend(frontend_dist: PathBuf) -> Router {

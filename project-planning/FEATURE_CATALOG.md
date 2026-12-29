@@ -18,6 +18,18 @@ workflows are not product targets.
 
 Owners can share a task and one reference photo with their connected crew. The matching visit can accept that task. The crew saves the result as a separate after photo, and the owner can open the delivered service report from the original request.
 
+## Mobile visits and notifications
+
+- Crew Home shows the next unfinished stop on today's published route. Jobs
+  opens the selected visit and preserves filters when the crew returns.
+- Before and after photos count toward the matching visit step. Missed-photo
+  reasons stay in the staff view.
+- The shared inbox shows authorized completion, assignment and rescheduling
+  messages. Read state follows the account. Device alerts are opt-in. The
+  [physical-device checks](../docs/mobile-notification-handoff.md) remain open.
+- Device-specific installation and bookmark guidance is available after
+  sign-in and in notification settings.
+
 ## Public Product Experience
 
 - Shared working-design foundation across the public homepage, Yard Crew

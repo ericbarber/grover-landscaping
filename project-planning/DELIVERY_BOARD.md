@@ -9,9 +9,11 @@ record; [`ROADMAP.md`](ROADMAP.md) remains the long-range product strategy.
 
 The customer selected commit `119dfb1a87429eea4d6d6941efe283831da5d8a2` as the application and design baseline. The first additional feature is [job-complete notifications](../docs/job-complete-notifications.md) for yard owners and assigned crews. The [design brief](../docs/job-complete-design.md) records the selected experience. Review notification scope, retries and actual phone receipt separately. Existing participant and hosting work continues in its original lanes.
 
-Task-linked before/after photos and missed captures are in local review on `feature/task-photo-exceptions`. Review two tasks on one visit, upload replay, and visibility of internal notes.
-
-Owner-created requests with a reference photo, crew pickup, completion evidence, and the delivered report are in local review. Next, collect physical-camera evidence and address observed friction in this journey.
+The December 29 integration combines task-linked before and after photos,
+missed captures, owner requests and delivered results with crew Home and a
+single Jobs tab. Database tests cover upload replay and the separation of
+staff-only notes from customer evidence. Next, collect physical-camera
+evidence across owner request, crew pickup and delivery.
 
 Future factory requests include provider invoicing and payment/past-due alerts, and company onboarding. Prior replay patches are reference implementations. Each request starts from the approved delivery line and keeps its own acceptance evidence.
 
@@ -31,7 +33,7 @@ for account access or live-service evidence.
 | --- | --- | --- | --- |
 | Repository | B0, B1, B3, the repository-owned B7/B8 contracts, and the B9 provider-to-outcome/session chain are implemented and live-verified through full cycles, exact checkpoint receipts, isolated frontend entry, seeded owner-to-proposal navigation, and consolidated cleanup | First value, delegation, public-hero, search/share, field commands, and repeatable Canyon/Sage proposal-to-proof fixtures pass repository and local live gates; MG-Y1/open-decision is selected for Round 1 | Recruit the first two Yard Owners, instantiate each condition immediately before use, and keep exact reset green |
 | Design review | B9 study materials and live provider-to-outcome fixtures are ready; participant evidence is incomplete | Ten persona profiles, responsive public-to-workspace preview, matched comprehension tasks, and repeatable two-owner live records cover supported task moments | Conduct participant sessions and synthesize findings before B2 expansion |
-| Private review | Available | Tailscale review serves the React app and PostgreSQL-backed API in explicit `local_review` mode | Keep it healthy for remote product validation |
+| Private review | Deployment verification pending | The November 23 deployment could not reach the private Pi | Verify the served revision and readiness after deployment |
 | Protected hosting | External prerequisite | Render readiness returns `404`; no protected deployment is available | Owning-account access, deployed Render Blueprint, Cognito state, and test identity/token |
 | Product expansion | B10 decision packet prepared | Core workflows plus exact activity-to-Recovery exception handoff are delivered; the bounded concern proposal remains unapproved | Approve or revise concern ownership, response, retention, privacy, categories, urgent handling, and notification scope before implementation |
 | Internal convergence | I1 is delivered | Authorization-aware feature coordinators, exact workspace/job destinations, and scope-safe route summaries leave the top-level React shell focused on composition and global outcome copy | Preserve the boundary during regression maintenance while B9, R2, and P2 remain the next evidence gates |
@@ -41,8 +43,7 @@ for account access or live-service evidence.
 
 ### B0 — Best-in-class program handoff
 
-State: implementation validated, committed, and published on
-`codex-review-feature`.
+State: implementation validated, committed, and integrated on `main`.
 
 The approved ten-initiative program, dependencies, acceptance evidence,
 measures, rollout, and rollback boundaries are defined in

@@ -2,13 +2,26 @@
 
 This file tracks what has been delivered, what is actively being built, what is planned next, and what is intentionally backlogged. Keep this file focused on product delivery status, not detailed design notes.
 
+## December 29 website integration
+
+The combined site keeps the December 3 design baseline and the current
+homepage, owner invitation flow, Tailwind 4 build and CI checks. It brings
+together crew Home and Jobs, owner requests, task photos, the notification
+inbox, phone sign-in guidance and the optional HTTPS Cognito preview. The
+preview requires separate configuration. No cloud resources are provisioned
+by this integration.
+
+The next checks are the hosted deployment, a real camera handoff and the
+[mobile device checks](docs/mobile-notification-handoff.md). GRV-MOB-001
+remains open until the device evidence is complete.
+
 ## December 3 feature delivery
 
 The approved base is `119dfb1a87429eea4d6d6941efe283831da5d8a2`. The factory's first feature adds [job-complete notifications](docs/job-complete-notifications.md) on Home, with optional private phone alerts. Real handset receipt remains a pilot check.
 
 ## December 8 mobile review
 
-[GRV-MOB-001](features/notification-center.md) is open at P1. The local [mobile handoff implementation](docs/mobile-notification-handoff.md) includes the shared header, authorized inbox, read state, bell and per-device push. Physical iPhone sign-off is pending. A physical push banner has been observed. The Wi-Fi preview now offers device-specific install, shortcut and bookmark instructions after sign-in and in notification settings. Reviewers can switch between iPhone/iPad, Android, Windows, Mac and other computers. Mobile WebKit verified dismissal and reopening. Retest positive and cleared app badges on the installed iPhone before promoting the notification branch.
+[GRV-MOB-001](features/notification-center.md) is open at P1. The [mobile handoff implementation](docs/mobile-notification-handoff.md) includes the shared header, authorized inbox, read state, bell and per-device push. Physical iPhone sign-off is pending. A physical push banner has been observed. The Wi-Fi preview offers device-specific install, shortcut and bookmark instructions after sign-in and in notification settings. Reviewers can switch between iPhone/iPad, Android, Windows, Mac and other computers. Mobile WebKit verified dismissal and reopening. Retest positive and cleared app badges on the installed iPhone before accepting the feature for launch.
 
 ## Crew lead Home
 
@@ -32,10 +45,22 @@ infer execution order from section position.
 | Lane | Current state | Next phase |
 | --- | --- | --- |
 | Repository | B0, B1, B3, the repository-owned B7/B8 contracts, and the B9 provider-to-delivered-outcome toolchain are implemented; full lifecycles, exact checkpoint receipts, isolated frontend entry, consolidated session control, and the seeded owner proposal path are live-verified; MG-Y1/open-decision is selected for Round 1 | Recruit two Yard Owners, instantiate each current-app condition immediately before use, then synthesize the matched findings |
-| Private review | The feature branch is published; Pi has an ARM64 runtime, healthy PostgreSQL, private HTTPS, and restricted CI SSH grant; deployment remains disabled and unhosted. Remote `main` has materially diverged and a merge simulation reports real conflicts, so no misleading PR was opened | Reconcile a bounded integration branch with current `main`, run PR CI, then verify the first gated deploy |
+| Private review | The [November 23 run](https://github.com/ericbarber/grover-landscaping/actions/runs/45227557690) passed the repository checks but could not reach the private Pi for deployment | Verify the deployed revision and site health after the next successful deploy |
 | Protected hosting | No healthy Render/Cognito deployment is available from the current environment | R1 preflight, then external R2 provisioning and R3 smoke |
 | Product | Core workflows plus activity-to-Recovery exception handoff are delivered; B1/B3 and repository-owned B7/B8 work are implemented, B6/B9 preparations are ready, and a bounded B10 decision packet awaits approval | Approve or revise B10 boundaries while B4/B5/B6/B8/B9 evidence proceeds in an authorized environment |
 | Design | Prior concepts remain review inputs; Yardfolio Study M1 remains open, eight M2 task moments are simulated, and live provider-to-outcome fixtures are repeatable | Run B9 participant sessions and synthesize evidence before B2 expansion |
+
+### Report links
+
+New deliveries replace any pre-delivery token with a random UUID v4. Database
+lookup errors omit the credential. HTTP request spans record the method and
+route template, excluding the actual path and query. Rust and PostgreSQL tests
+cover token format, rejection of the pre-delivery link before and after delivery,
+and redaction of report links and sign-in callbacks.
+
+Previously delivered links remain valid. Before the protected pilot, define
+legacy-link migration, expiration, rotation and revocation and review logging
+in the hosted proxy and notification delivery services.
 
 ## Status Legend
 

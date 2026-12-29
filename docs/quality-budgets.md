@@ -50,6 +50,17 @@ requires a dated measurement, an explanation of the user-visible tradeoff, and
 an update to both this record and `quality-budgets.json`. Renaming or removing a
 required chunk boundary fails validation instead of silently dropping its gate.
 
+## 2026-11-23 Tailwind 4 integration baseline
+
+Integrating the modern application on `main` retains the security-toolchain
+upgrade to Tailwind 4. The compiler's theme output increased uncompressed CSS
+without materially increasing the transferred artifact: CSS is 86,590 B raw
+and 14,531 B gzip. The raw CSS ceiling is therefore 90,000 B while the stricter
+15,000 B gzip ceiling remains unchanged. The complete Node 24 production build
+measured 1,142,895 B of JavaScript (291,666 B gzip), a 324,550 B largest chunk,
+and 1,337,692 B total output; all existing JavaScript, image, chunk, compressed
+CSS, and total-build limits remain unchanged.
+
 ## Browser and accessibility gates
 
 The budget contract records the supported 320 px phone width, 200% text zoom,
@@ -63,7 +74,9 @@ hosted CI or another allowed browser runner remains the evidence source.
 Timing and layout measurements must be reported separately for mobile and
 desktop. Do not loosen a threshold to hide a flaky environment: first identify
 whether the regression is application work, runner variance, or unavailable
-infrastructure.
+infrastructure. The interaction-response budget measures the elapsed time from
+the synthetic tab activation to the corresponding DOM update; headless paint
+frame scheduling is excluded because it varies with the CI display server.
 
 ## API, worker, and offline indicators
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HomeScreenGuide, inHomeScreenApp } from './HomeScreenGuide';
-import { FIELD_APP_DISPLAY_NAME } from '../appIdentity';
+import { APP_DISPLAY_NAME, FIELD_APP_DISPLAY_NAME } from '../appIdentity';
 
 const LEGACY_DISMISSED_KEY = 'yardfolio-install-guidance-dismissed';
 const REMIND_AFTER_KEY = 'yardfolio-install-guidance-remind-after';
@@ -142,7 +142,7 @@ export function InstallAppBanner({ compact = false }: { compact?: boolean } = {}
   );
   return compact ? (
     <details className="border-t border-slate-200 text-forest">
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold">Save Grover on this device</summary>
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">Save {APP_DISPLAY_NAME} on this device</summary>
       {content}
     </details>
   ) : <aside aria-labelledby="install-app-title" className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-forest">{content}</aside>;
