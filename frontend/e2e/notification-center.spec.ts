@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
+const ownerReviewer = process.env.GROVER_INBOX_OWNER ?? 'property-owner';
+
 test.skip(
   process.env.GROVER_DISPOSABLE_INBOX !== '1',
   'Requires a separate seeded review database with push sending disabled.',
@@ -12,7 +14,7 @@ test('authorized completion is readable, persistent, and isolated across account
   request,
   baseURL,
 }) => {
-  const owner = { 'x-yardfolio-local-reviewer': 'property-owner' };
+  const owner = { 'x-yardfolio-local-reviewer': ownerReviewer };
   const unrelated = { 'x-yardfolio-local-reviewer': 'organization-owner' };
   const url = baseURL + '/me/notifications';
   const initial = await (await request.get(url, { headers: owner })).json();
@@ -28,7 +30,7 @@ test('authorized completion is readable, persistent, and isolated across account
     await page.goto('/app');
     await page
       .getByRole('combobox', { name: 'Local reviewer account' })
-      .selectOption('property-owner');
+      .selectOption(ownerReviewer);
     const bell = page
       .getByRole('button', { name: /Notifications, .* unread/ })
       .filter({ visible: true });
@@ -116,7 +118,7 @@ test('shared mobile header reflows across profiles and the completion inbox is r
       });
     }
   }
-  await profiles.selectOption('property-owner');
+  await profiles.selectOption(ownerReviewer);
   await page.setViewportSize({ width: 390, height: 844 });
   await page
     .getByRole('button', { name: /Notifications, .* unread/ })
@@ -149,13 +151,13 @@ test.describe('controlled network responses', () => {
     await page.goto('/app');
     await page
       .getByRole('combobox', { name: 'Local reviewer account' })
-      .selectOption('property-owner');
+      .selectOption(ownerReviewer);
     const bell = page
       .getByRole('button', { name: /Notifications, .* unread/ })
       .filter({ visible: true });
     const initial = await (
       await page.request.get('/me/notifications', {
-        headers: { 'x-yardfolio-local-reviewer': 'property-owner' },
+        headers: { 'x-yardfolio-local-reviewer': ownerReviewer },
       })
     ).json();
     await expect(bell).toHaveAccessibleName(
@@ -211,7 +213,7 @@ test('read state reconciles in an independently signed-in client on resume', asy
   baseURL,
   request,
 }) => {
-  const owner = { 'x-yardfolio-local-reviewer': 'property-owner' };
+  const owner = { 'x-yardfolio-local-reviewer': ownerReviewer };
   const url = baseURL + '/me/notifications';
   const initial = await (await request.get(url, { headers: owner })).json();
   const item = initial.items[0];
@@ -224,7 +226,7 @@ test('read state reconciles in an independently signed-in client on resume', asy
     await page.goto('/app');
     await page
       .getByRole('combobox', { name: 'Local reviewer account' })
-      .selectOption('property-owner');
+      .selectOption(ownerReviewer);
     const bell = page
       .getByRole('button', { name: /Notifications, .* unread/ })
       .filter({ visible: true });
@@ -253,13 +255,13 @@ test('device preferences persist and revoked or unrelated visits reveal no detai
   request,
   baseURL,
 }) => {
-  const owner = { 'x-yardfolio-local-reviewer': 'property-owner' };
+  const owner = { 'x-yardfolio-local-reviewer': ownerReviewer };
   const endpoint = baseURL + '/me/notifications';
   const data = await (await request.get(endpoint, { headers: owner })).json();
   await page.goto('/app');
   const roles = page.getByRole('combobox', { name: 'Local reviewer account' });
-  await roles.selectOption('property-owner');
-  await expect(roles).toHaveValue('property-owner');
+  await roles.selectOption(ownerReviewer);
+  await expect(roles).toHaveValue(ownerReviewer);
   await page.goto('/app?notification=' + data.items[0].id);
   await expect(page.getByText('Visit status · completed')).toBeVisible();
   await page.getByRole('button', { name: 'Back to notifications' }).click();

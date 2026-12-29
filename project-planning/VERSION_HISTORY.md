@@ -5,9 +5,12 @@
   notification inbox with the current site. New report deliveries use random
   share tokens. Request tracing records route templates. Customer access to
   visit recommendations uses the verified identity and the existing property
-  grant checks. Local verification passed 446 Rust tests with PostgreSQL 16
-  and 720 frontend tests. Physical-device acceptance and hosted deployment
-  require separate evidence.
+  grant checks. Read-only crew access pauses queued field writes. Private
+  links opt out of HTTP caching and referrer disclosure. The production
+  worker avoids retaining private URLs and keeps offline shell recovery.
+  Local verification passed 447 Rust tests with PostgreSQL 16, 722 frontend
+  tests and 15 seeded inbox journeys. Physical-device acceptance and hosted
+  deployment require separate evidence.
 
 - 2026-11-23: Integrated the modern Yardfolio-era application history onto
   current `main` while preserving the Grover display-identity boundary, the

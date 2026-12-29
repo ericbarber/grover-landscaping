@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { createReadStream, realpathSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'vite';
+import { transformWithEsbuild, type Plugin } from 'vite';
 
 const designReviewRoot = fileURLToPath(new URL('../design/', import.meta.url));
 const yardfolioStudyReviewRoot = fileURLToPath(new URL('../yardfolio-study/', import.meta.url));
@@ -96,8 +97,21 @@ function designReviewPlugin(): Plugin {
   };
 }
 
+// Keep the stable registration URL while applying production minification.
+function productionWorker(): Plugin {
+  return {
+    name: 'production-service-worker',
+    apply: 'build',
+    async generateBundle() {
+      const source = await readFile(new URL('./public/sw.js', import.meta.url), 'utf8');
+      const { code } = await transformWithEsbuild(source, 'sw.js', { minify: true });
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: code });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), designReviewPlugin()],
+  plugins: [react(), designReviewPlugin(), productionWorker()],
   build: {
     rollupOptions: {
       output: {

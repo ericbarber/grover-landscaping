@@ -46,6 +46,17 @@ The frontend suite passed 712 tests. The API suite passed 156 binary tests and t
 
 The companion UI review folder contains the original submission, browser captures and a handset walkthrough at `UI-Review-Agent/notification-center/review.md`.
 
+### December 29 integration check
+
+The packaged application completed two synthetic deliveries on an isolated
+PostgreSQL 16 database with outbound dispatch disabled. All five inbox
+journeys passed in mobile Chromium, desktop Chromium and mobile WebKit.
+Use `GROVER_DISPOSABLE_INBOX=1` only on a disposable review site with a
+completed visit. `GROVER_INBOX_OWNER` selects the seeded reviewer and defaults
+to `property-owner`. The Canyon View and Sage Lane fixtures use
+`property-owner-canyon` and `property-owner-sage`. The tests change read
+state and preferences. They do not establish physical push receipt.
+
 ## Remaining product decisions
 
 The initial producers cover completion, assignment and rescheduling. Before extending invitation, task, message, reminder or billing events, establish the authoritative event and recipient contract for each. Deferred work includes grouping, email/SMS, digests and analytics beyond operational delivery state. Decide historical retention and deletion before production. The 100-item display window limits the page. Physical sign-off remains required for launch acceptance. The December 29 code integration leaves the approved design tag unchanged and all handset checks open where indicated above.

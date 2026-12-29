@@ -17,6 +17,12 @@ test, five queued records (stop, route change, job, checklist and photo)
 remain pending without a write. The company readiness view also keeps later
 manager tools and feeds out of the initial workspace.
 
+The production image completed two synthetic owner-to-report journeys on
+PostgreSQL 16. Fifteen inbox checks passed across mobile and desktop Chromium
+and mobile WebKit, including read-state reconciliation and account isolation.
+Normal tabs update badges through the browser window. Installed apps keep
+the service worker's ordered badge reconciliation.
+
 The next checks are the hosted deployment, a real camera handoff and the
 [mobile device checks](docs/mobile-notification-handoff.md). GRV-MOB-001
 remains open until the device evidence is complete.
@@ -63,6 +69,10 @@ lookup errors omit the credential. HTTP request spans record the method and
 route template, excluding the actual path and query. Rust and PostgreSQL tests
 cover token format, rejection of the pre-delivery link before and after delivery,
 and redaction of report links and sign-in callbacks.
+
+Report, bid, invitation and sign-in links set `private, no-store` and
+`no-referrer`. The worker keeps private links out of the cached shell. The
+production browser check verifies the cache and reopens the owner page offline.
 
 Previously delivered links remain valid. Before the protected pilot, define
 legacy-link migration, expiration, rotation and revocation and review logging

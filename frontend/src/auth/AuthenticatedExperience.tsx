@@ -27,7 +27,7 @@ export function AuthenticatedExperience({
   const providerInvitation = isProviderInvitationPath(window.location.pathname);
   return (
     <AuthProvider>
-      <AuthGate showInstallBanner={Boolean(organizationInvitationToken || ownerAcquisition || providerInvitation)}>
+      <AuthGate showInstallBanner={ownerAcquisition || providerInvitation}>
         {organizationInvitationToken ? (
           <OrganizationInvitationAcceptancePage token={organizationInvitationToken} />
         ) : ownerAcquisition ? (

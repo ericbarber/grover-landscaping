@@ -318,11 +318,14 @@ cargo test --all
 cd frontend
 npm install
 npm run typecheck
+npm run typecheck:e2e
 npm test
 npm run build
 npm run test:e2e:mobile
 npm run test:e2e:chromium
 npm run test:e2e:cross-browser
+npm run test:e2e:workspaces
+npm run test:e2e:production-pwa
 ```
 
 ## Pilot Assurance Commands

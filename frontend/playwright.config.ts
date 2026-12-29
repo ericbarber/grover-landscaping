@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
+const productionPwa = process.env.E2E_PRODUCTION_PWA === '1';
+const baseURL = process.env.E2E_BASE_URL ?? (productionPwa ? 'http://127.0.0.1:4173' : 'http://127.0.0.1:5173');
 const webServerPort = new URL(baseURL).port || (baseURL.startsWith('https:') ? '443' : '80');
 const chromiumLaunchOptions = process.env.PLAYWRIGHT_EXECUTABLE_PATH
   ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
@@ -23,6 +24,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-mobile',
+      testIgnore: productionPwa ? [] : /service-worker-production\.spec\.ts/,
       use: { ...devices['Pixel 7'], launchOptions: chromiumLaunchOptions },
     },
     {
@@ -42,9 +44,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${webServerPort}`,
+    command: `npm run ${productionPwa ? 'preview' : 'dev'} -- --host 127.0.0.1 --port ${webServerPort} --strictPort`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !productionPwa,
     timeout: 120_000,
   },
 });

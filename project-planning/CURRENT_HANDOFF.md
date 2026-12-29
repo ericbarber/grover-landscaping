@@ -6,22 +6,16 @@ This is the short restart document. Execution order lives in
 
 ## Restart point
 
-- Branch: `codex-review-feature`
-- Resolve the current commit with `git log -1 --oneline`; do not pin a stale hash
-  here.
-- Phase 6B8 is published and the latest main-branch CI gate passes.
-- `codex-review-feature` is published through the current HEAD. It has no pull
-  request: current remote `main` materially diverged from its old merge base,
-  and a merge simulation reported application, infrastructure, and planning
-  conflicts. Build a bounded integration branch; do not open the full branch as
-  a knowingly unmergeable PR or rewrite its published history.
-- Private review is available at `http://100.88.21.105:5173/` through Tailscale.
-- The private-review API reports PostgreSQL readiness and intentionally uses
-  `AUTH_MODE=local_review`; it is not production evidence.
-- The public Render readiness route currently returns `404`, so protected
-  hosting is not deployed or healthy.
-- Preserve unrelated local changes in `.gitignore`,
-  `frontend/e2e/mobile-offline-recovery.spec.ts`, `localdev/`, and `prompts/`.
+- Start features from local `codex-review-feature` as described in
+  [the repository workflow](../AGENTS.md). The website uses `main`. Inspect
+  both with `git log -1 --oneline <branch>` when resuming work.
+- The December 29 integration includes the current website, customer-approved
+  design, mobile visit features and report-link changes. The original design
+  remains tagged `grover-approved-2026-12-03`. See [the delivery plan](../PLAN.md)
+  for open physical-device checks and deferred work.
+- Check the [website workflow](https://github.com/ericbarber/grover-landscaping/actions/workflows/ci.yml)
+  for the exact deployed revision. The Pi target uses `AUTH_MODE=local_review`.
+  Render readiness returned `404` on December 29 before publication.
 
 ## Active and next work
 
@@ -29,14 +23,12 @@ This is the short restart document. Execution order lives in
 
 [`BEST_IN_CLASS_DELIVERY_PLAN.md`](BEST_IN_CLASS_DELIVERY_PLAN.md) is the
 detailed plan for the approved ten-initiative quality program. B0, B1, B3, B7,
-B8, and the repository-owned B9 preparation are published on
-`codex-review-feature` through `c3f7301`. B1 adds a six-stage persisted
+B8, and the repository-owned B9 preparation are integrated. B1 adds a six-stage persisted
 company first-value path, attribution continuity, fail-closed membership selection, and
 bounded setup telemetry. B3 adds customer-issued, verified-email, one-property
 Property Manager invitation, acceptance, revocation, exact portal scope, and
-audit. The combined gate passes 151 frontend files / 628 tests, TypeScript,
-production build, strict Clippy, and the 433-test backend command. The latest
-Compose-backed run also completed the live PostgreSQL branches and migrations.
+audit. [Version history](VERSION_HISTORY.md) records the latest local
+frontend and PostgreSQL-backed validation.
 B7 adds a versioned measured artifact baseline, stable chunk limits, browser
 experience thresholds, privacy-bounded operational indicator definitions, and
 tested local/CI enforcement. The current production build passes every artifact

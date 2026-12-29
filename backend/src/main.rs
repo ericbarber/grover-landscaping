@@ -781,11 +781,36 @@ fn app_with_runtime(
     let public_auth_config = auth.public_config();
     let index_file = frontend_dist.join("index.html");
     let frontend_index = ServeFile::new(index_file.clone());
-    let shared_bid_frontend = ServeFile::new(index_file.clone());
-    let shared_report_frontend = ServeFile::new(index_file.clone());
     let frontend_service = ServeDir::new(frontend_dist);
 
+    // Keep bearer links and callback parameters out of the HTTP cache and
+    // the Referer header on subsequent same-origin asset and API requests.
+    let private_link_routes = Router::new()
+        .route("/reports/{share_token}", get(get_shared_completion_report))
+        .route("/shared-bids/{share_token}", get(get_shared_project_bid))
+        .route(
+            "/shared-bids/{share_token}/decision",
+            post(decide_shared_project_bid),
+        )
+        .route(
+            "/organization-invitations/{token}/accept",
+            post(accept_organization_invitation),
+        )
+        .route_service("/bid-review/{share_token}", frontend_index.clone())
+        .route_service("/report-view/{share_token}", frontend_index.clone())
+        .route_service("/auth/callback", frontend_index.clone())
+        .route_service("/organization-invitations/{token}", frontend_index.clone())
+        .layer(SetResponseHeaderLayer::overriding(
+            HeaderName::from_static("cache-control"),
+            HeaderValue::from_static("private, no-store"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            HeaderName::from_static("referrer-policy"),
+            HeaderValue::from_static("no-referrer"),
+        ));
+
     let mut router = Router::new()
+        .merge(private_link_routes)
         .route("/me/notifications",get(inbox::list))
         .route("/me/notifications/preferences",axum::routing::put(inbox::preferences))
         .route("/me/notifications/{id}",get(inbox::detail).put(inbox::mark))
@@ -1126,12 +1151,6 @@ fn app_with_runtime(
                 )
             }),
         )
-        .route("/reports/{share_token}", get(get_shared_completion_report))
-        .route("/shared-bids/{share_token}", get(get_shared_project_bid))
-        .route(
-            "/shared-bids/{share_token}/decision",
-            post(decide_shared_project_bid),
-        )
         .route("/completion-reports", get(list_completion_reports))
         .route("/notifications", get(list_notification_history))
         .route(
@@ -1185,10 +1204,6 @@ fn app_with_runtime(
         .route(
             "/organizations/{organization_id}/invitations",
             get(list_organization_invitations).post(create_organization_invitation),
-        )
-        .route(
-            "/organization-invitations/{token}/accept",
-            post(accept_organization_invitation),
         )
         .route(
             "/organizations/{organization_id}/invitations/{invitation_id}",
@@ -1373,8 +1388,6 @@ fn app_with_runtime(
             "/day-plans/{day_plan_id}/stops/{stop_id}/status",
             post(update_stop_progress),
         )
-        .route_service("/bid-review/{share_token}", shared_bid_frontend)
-        .route_service("/report-view/{share_token}", shared_report_frontend)
         .route("/", get(public_marketing_page))
         .route("/for-landscaping-companies", get(public_marketing_page))
         .route("/for-landscaping-companies/", get(public_marketing_page))
@@ -1389,12 +1402,7 @@ fn app_with_runtime(
         .route_service("/app", frontend_index.clone())
         .route_service("/app/", frontend_index.clone())
         .route_service("/app/{*path}", frontend_index.clone())
-        .route_service("/auth/callback", frontend_index.clone())
         .route_service("/diagnostics", frontend_index.clone())
-        .route_service(
-            "/organization-invitations/{token}",
-            frontend_index.clone(),
-        )
         .fallback_service(frontend_service)
         .with_state(state)
         .layer(Extension(public_site))
@@ -11196,6 +11204,40 @@ mod tests {
             ));
             let _ = app.oneshot(request).await.unwrap();
         }
+    }
+
+    #[tokio::test]
+    async fn private_links_prevent_http_caching_and_referrer_disclosure() {
+        let app = seed_app();
+        for uri in [
+            "/report-view/private-report",
+            "/reports/private-report",
+            "/shared-bids/private-bid",
+            "/bid-review/private-bid",
+            "/organization-invitations/private-invitation",
+            "/auth/callback?code=private-login",
+        ] {
+            let response = app
+                .clone()
+                .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(
+                response.headers()["cache-control"],
+                "private, no-store",
+                "{uri}"
+            );
+            assert_eq!(
+                response.headers()["referrer-policy"],
+                "no-referrer",
+                "{uri}"
+            );
+        }
+        let public = app
+            .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(public.headers()["referrer-policy"], "same-origin");
     }
 
     fn seed_app_with_frontend(frontend_dist: PathBuf) -> Router {

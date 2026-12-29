@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yardfolio-field-shell-v2';
+const CACHE_NAME = 'yardfolio-field-shell-v3';
 const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/app-icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -49,10 +49,15 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // A cached Response also retains its original URL. Never save a deep link
+    // or let a direct API navigation replace the offline application shell.
+    if (!/^\/(?:$|app(?:\/|$)|for-|providers\/start|diagnostics|auth\/callback|organization-invitations\/|report-view\/|bid-review\/)/.test(url.pathname)) return;
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && !response.redirected && !url.search
+            && (url.pathname === '/' || url.pathname === '/app')
+            && response.headers.get('content-type')?.startsWith('text/html')) {
             const copy = response.clone();
             void caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
           }
@@ -67,11 +72,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (!['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)) return;
+  if (url.search || !/^\/(?:assets\/|brand\/|app-icon[.-]|manifest\.webmanifest$)/.test(url.pathname)) return;
 
   event.respondWith((async () => {
     try {
       const response = await fetch(request);
-      if (response.ok) {
+      if (response.ok && !response.redirected) {
         const copy = response.clone();
         void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
       }

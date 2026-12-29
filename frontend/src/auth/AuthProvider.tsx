@@ -15,9 +15,12 @@ import {
   type WorkspaceRolloutProjection,
 } from '../api/client';
 import { authenticatedFetch, configureApiAuthentication } from '../api/authenticatedFetch';
+import { inHomeScreenApp } from '../components/HomeScreenGuide';
 
 async function disconnectPhone() {
-  navigator.serviceWorker?.controller?.postMessage({type:'INBOX_BADGE',count:0,asOf:Date.now()});
+  if (inHomeScreenApp()) {
+    navigator.serviceWorker?.controller?.postMessage({ type: 'INBOX_BADGE', count: 0, asOf: Date.now() });
+  }
   if ('clearAppBadge' in navigator) await navigator.clearAppBadge().catch(() => {});
   if (!('serviceWorker' in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined);

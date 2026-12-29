@@ -174,6 +174,13 @@ jobs:
           npm run typecheck
         working-directory: frontend
 
+      - name: Type-check browser journeys
+        run: >-
+          /usr/bin/time -f
+          'frontend_e2e_typecheck elapsed=%e user=%U system=%S max_rss_kb=%M'
+          npm run typecheck:e2e
+        working-directory: frontend
+
       - name: Run frontend tests
         run: >-
           /usr/bin/time -f
@@ -237,6 +244,14 @@ jobs:
           /usr/bin/time -f
           'browser_journeys elapsed=%e user=%U system=%S max_rss_kb=%M'
           npm run test:e2e:cross-browser
+        working-directory: frontend
+
+      - name: Verify workspace permissions and customer workflows
+        run: npm run test:e2e:workspaces
+        working-directory: frontend
+
+      - name: Verify installed shell recovery and private link handling
+        run: npm run test:e2e:production-pwa
         working-directory: frontend
 
   pilot-assurance:

@@ -10,6 +10,7 @@ import {
 import { authenticatedFetch } from '../api/authenticatedFetch';
 import { API_BASE_URL } from '../api/baseUrl';
 import { PhoneAlerts } from './CompletedVisitAlerts';
+import { inHomeScreenApp } from './HomeScreenGuide';
 
 type Category = 'completion' | 'assignment' | 'schedule';
 const uuidPattern =
@@ -63,11 +64,12 @@ function locationTarget() {
 }
 function applicationBadge(count: number, asOf: number) {
   const worker = navigator.serviceWorker?.controller;
-  if (worker) {
+  // A tab can expose the badge API without a working worker badge service.
+  if (worker && inHomeScreenApp()) {
     worker.postMessage({ type: 'INBOX_BADGE', count, asOf });
     return;
   }
-  if (!('setAppBadge' in navigator)) return;
+  if (!navigator.setAppBadge || !navigator.clearAppBadge) return;
   void (count ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(
     () => {},
   );

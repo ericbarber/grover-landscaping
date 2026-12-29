@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { APP_DISPLAY_NAME } from '../src/appIdentity';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/health/ready', (route) => route.fulfill({ json: { status: 'ok' } }));
+});
+
 test('a verified owner creates a private profile and reconfirms a changed address', async ({ page }) => {
   let yardBriefVersion = 0;
   let mediaVersion = 0;
@@ -12,10 +16,6 @@ test('a verified owner creates a private profile and reconfirms a changed addres
     releaseInvitationRetry = resolve;
   });
   let mediaRecords: Array<Record<string, unknown>> = [];
-  await page.route('**/health/ready', (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ status: 'ok' }),
-  }));
   await page.route('**/auth/config', (route) => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify({ mode: 'disabled', issuer_url: null, client_id: null, login_domain: null }),
@@ -518,8 +518,9 @@ test('an owner safely retries approval and reconciles a stale revocation after l
 
   await page.goto('/app/yard-owner');
   await page.getByRole('button', { name: 'Build or review yard brief' }).click();
-  await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).toBeFocused();
   await page.getByRole('button', { name: 'Connect care', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Connect care' })).toBeFocused();
   await expect(page.getByText('Nothing new is shared yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Review access for Desert Green Care' }).click();
   await expect(page.getByRole('heading', { name: 'Review access for Desert Green Care' })).toBeFocused();

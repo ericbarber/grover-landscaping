@@ -63,7 +63,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
         <NetworkStatusBanner />
         <ApiStatusBanner />
         <ServiceWorkerUpdateBanner />
-        {!applicationRoute && !organizationInvitationToken && <InstallAppBanner />}
+        {diagnosticsRoute && <InstallAppBanner />}
       </>
     ) : null}
     <RouteLoadBoundary>

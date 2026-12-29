@@ -14,9 +14,13 @@ function worker() {
   const setAppBadge = vi.fn(async () => {});
   const clearAppBadge = vi.fn(async () => {});
   const openWindow = vi.fn(async () => {});
+  const fetch = vi.fn(async () =>
+    new Response('app shell', { headers: { 'Content-Type': 'text/html' } }),
+  );
   runInNewContext(workerSource, {
     Response,
     URL,
+    fetch,
     caches: {
       open: async () => ({
         match: async (k: string) => state.get(k)?.clone(),
@@ -40,8 +44,56 @@ function worker() {
     });
     await Promise.all(promises);
   };
-  return { dispatch, showNotification, setAppBadge, clearAppBadge, openWindow };
+  return { dispatch, showNotification, setAppBadge, clearAppBadge, openWindow, state, fetch };
 }
+
+test('only clean shell navigations can replace the offline document', async () => {
+  const sw = worker();
+  const navigate = async (path: string) => {
+    const respondWith = vi.fn();
+    await sw.dispatch('fetch', {
+      request: { method: 'GET', mode: 'navigate', url: 'https://review.example.test' + path },
+      respondWith,
+    });
+    await respondWith.mock.calls[0][0];
+  };
+  await navigate('/app');
+  const shell = sw.state.get('/');
+  expect(shell).toBeDefined();
+  for (const path of [
+    '/auth/callback?code=private',
+    '/app?notification=private',
+    '/bid-review/private',
+    '/report-view/private',
+    '/organization-invitations/private',
+    '/?private',
+  ]) {
+    await navigate(path);
+    expect(sw.state.get('/')).toBe(shell);
+  }
+  sw.fetch.mockResolvedValueOnce(Response.json({ private: true }));
+  await navigate('/');
+  expect(sw.state.get('/')).toBe(shell);
+  expect([...sw.state.keys()]).toEqual(['/']);
+});
+
+test('API documents and private images bypass the shell cache', async () => {
+  const sw = worker();
+  const respondWith = vi.fn();
+  for (const [path, mode, destination] of [
+    ['/reports/private', 'navigate', 'document'],
+    ['/me/notifications', 'cors', ''],
+    ['/jobs/private/photos', 'no-cors', 'image'],
+    ['/assets/photo.png?token=private', 'no-cors', 'image'],
+  ]) {
+    await sw.dispatch('fetch', {
+      request: { method: 'GET', mode, destination, url: 'https://review.example.test' + path },
+      respondWith,
+    });
+  }
+  expect(respondWith).not.toHaveBeenCalled();
+  expect(sw.fetch).not.toHaveBeenCalled();
+});
 
 test('visible push updates the badge without exposing property content or regressing a newer read', async () => {
   const sw = worker();
