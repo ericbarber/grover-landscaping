@@ -11,6 +11,10 @@ inbox, phone sign-in guidance and the optional HTTPS Cognito preview. The
 preview requires separate configuration. No cloud resources are provisioned
 by this integration.
 
+The homepage scales its headline and spacing to both screen dimensions,
+keeping signup and the product tour visible on common laptop screens.
+Touchscreens use immediate focus scrolling during owner and provider setup.
+
 Managed workspaces check field permissions before sending visit updates,
 including automatic retries after a reconnect. In the read-only crew browser
 test, five queued records (stop, route change, job, checklist and photo)

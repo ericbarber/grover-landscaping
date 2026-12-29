@@ -378,7 +378,12 @@ test('the complete desktop hero stays within the first viewport', async ({ page 
     { path: '/for-crew-leads', heading: 'Know the next stop—and what done looks like.' },
   ];
 
-  for (const viewport of [{ width: 1024, height: 720 }, { width: 1280, height: 720 }]) {
+  for (const viewport of [
+    { width: 1024, height: 720 },
+    { width: 1280, height: 720 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
     await page.setViewportSize(viewport);
     for (const persona of personas) {
       await page.goto(persona.path);

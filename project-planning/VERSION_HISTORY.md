@@ -8,6 +8,8 @@
   grant checks. Read-only crew access pauses queued field writes. Private
   links opt out of HTTP caching and referrer disclosure. The production
   worker avoids retaining private URLs and keeps offline shell recovery.
+  The homepage scales its headline and padding with the viewport to keep
+  actions visible at laptop heights.
   Local verification passed 447 Rust tests with PostgreSQL 16, 722 frontend
   tests and 15 seeded inbox journeys. Physical-device acceptance and hosted
   deployment require separate evidence.

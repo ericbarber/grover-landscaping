@@ -61,15 +61,27 @@ measured 1,142,895 B of JavaScript (291,666 B gzip), a 324,550 B largest chunk,
 and 1,337,692 B total output; all existing JavaScript, image, chunk, compressed
 CSS, and total-build limits remain unchanged.
 
+## 2026-12-29 mobile integration
+
+The Node 22 production build measures 1,399,238 B in total, including
+1,185,033 B of JavaScript (307,675 B gzip) and 88,304 B of CSS (14,880 B
+gzip). Tailwind excludes test-only classes and Vite minifies the production
+worker at its stable URL. The existing limits still apply. The remaining
+762 B of total output and 120 B of compressed CSS leave little room for new
+assets. Check both measurements early in the next UI change.
+
 ## Browser and accessibility gates
 
 The budget contract records the supported 320 px phone width, 200% text zoom,
 one-pixel overflow tolerance, primary-content readiness, interaction response,
 and layout-shift targets. Existing cross-browser journeys enforce keyboard
 focus, landmarks, reduced motion, forced colors, responsive reflow, final-action
-clearance, and protected-data fail-closed behavior. The prepared B1/B3 journeys
-cannot execute in the active sandbox because loopback binding is prohibited;
-hosted CI or another allowed browser runner remains the evidence source.
+clearance and protected-data access. The complete desktop hero must fit within
+the first viewport on each of the four audience pages at 1024×720, 1280×720,
+1366×768 and 1440×900. These cases cover both sides of the former 760 px
+height breakpoint, where the owner signup action could fall below the fold.
+The production worker check also exercises offline shell recovery and checks
+that the cache excludes private report links.
 
 Timing and layout measurements must be reported separately for mobile and
 desktop. Do not loosen a threshold to hide a flaky environment: first identify

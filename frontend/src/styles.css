@@ -73,19 +73,26 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 5rem;
   background: var(--yardfolio-bone);
 }
 
-@media (min-width: 768px) and (max-height: 760px) {
-  .marketing-hero-content {
-    padding-top: 1.75rem;
-    padding-bottom: 1.75rem;
-  }
+/* On touch screens, finish focus-driven scrolling before the next tap. */
+@media (hover: hover) and (pointer: fine) {
+  html { scroll-behavior: smooth; }
+}
 
+.marketing-hero-content {
+  padding-block: clamp(1.75rem, 16svh - 5.5rem, 6rem);
+}
+
+.marketing-hero-title {
+  font-size: clamp(2.125rem, min(12vw, 6svh), 3rem);
+}
+
+@media (min-width: 768px) {
   .marketing-hero-title {
-    font-size: clamp(3rem, 5vw, 4rem);
+    font-size: clamp(3rem, min(7vw, 9svh), 5.75rem);
   }
 }
 
