@@ -17,6 +17,21 @@ infer execution order from section position.
 | Product | Core workflows plus activity-to-Recovery exception handoff are delivered; B1/B3 and repository-owned B7/B8 work are implemented, B6/B9 preparations are ready, and a bounded B10 decision packet awaits approval | Approve or revise B10 boundaries while B4/B5/B6/B8/B9 evidence proceeds in an authorized environment |
 | Design | Prior concepts remain review inputs; Yardfolio Study M1 remains open, eight M2 task moments are simulated, and live provider-to-outcome fixtures are repeatable | Run B9 participant sessions and synthesize evidence before B2 expansion |
 
+### Report-share security follow-up (development branch)
+
+The `development/report-share-security` branch begins the pre-pilot report-link
+hardening identified in the December 29 review. New delivery transitions issue
+opaque random UUID v4 tokens rather than report-ID/timestamp tokens, replace any
+pre-delivery token, and omit the raw share credential from the database lookup
+error event. Regression coverage includes token format and rejection of a legacy
+pre-delivery token before and after delivery. Rust and PostgreSQL execution
+remain required before merge; the changes are not delivered on main.
+
+Existing delivered links are intentionally unchanged in this slice. Define the
+legacy-link migration, expiration, rotation and revocation policy before the
+protected pilot. Verify request tracing and notification logs do not disclose
+share credentials as part of that remaining security gate.
+
 ## Status Legend
 
 | Status | Meaning |

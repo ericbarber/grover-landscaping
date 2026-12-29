@@ -276,6 +276,21 @@ async fn repository_persists_completion_report_state() {
     .await
     .expect("rejected snapshot must leave the report unchanged");
     assert_eq!(still_in_review, ("in_review".to_string(), true, true));
+    // Pre-existing tokens must remain unusable, including after delivery.
+    let legacy_token = "share_report_job_1001_legacy_test";
+    sqlx::query("UPDATE job_completion_reports SET share_token = $1 WHERE id = $2")
+        .bind(legacy_token)
+        .bind("report_job_1001")
+        .execute(&pool)
+        .await
+        .expect("legacy token fixture should persist");
+    assert!(matches!(
+        repository
+            .delivered_snapshot_for_report_share_token(legacy_token)
+            .await,
+        ResourceReadResult::NotFound
+    ));
+
     let delivery = repository
         .deliver_completion_report("report_job_1001", "manager_1001", &delivered_snapshot)
         .await;
@@ -295,6 +310,19 @@ async fn repository_persists_completion_report_state() {
     );
     assert!(delivered_persistence.share_token.is_some());
     let share_token = delivered_persistence.share_token.clone().unwrap();
+    assert_ne!(share_token, legacy_token);
+    assert_eq!(
+        uuid::Uuid::parse_str(&share_token)
+            .expect("delivery token should be a UUID")
+            .get_version_num(),
+        4
+    );
+    assert!(matches!(
+        repository
+            .delivered_snapshot_for_report_share_token(legacy_token)
+            .await,
+        ResourceReadResult::NotFound
+    ));
 
     let property_reports = loaded(
         repository

@@ -15,7 +15,7 @@ pub async fn persist_completion_report(
 ) -> Result<CompletionReportPersistence, sqlx::Error> {
     let proposed_share_token =
         if completion_report_share_token_should_be_proposed(&report.report_status) {
-            Some(proposed_share_token(&report.report_id))
+            Some(proposed_share_token())
         } else {
             None
         };
@@ -461,8 +461,7 @@ pub async fn deliver_completion_report(
             report.checklist_progress,
             report.before_photos,
             report.after_photos,
-            report.reviewed_at IS NOT NULL AS reviewed_at_present,
-            report.share_token
+            report.reviewed_at IS NOT NULL AS reviewed_at_present
         FROM job_completion_reports report
         JOIN service_jobs job ON job.id = report.job_id
         WHERE report.id = $1
@@ -505,11 +504,8 @@ pub async fn deliver_completion_report(
     let delivered_snapshot_json = serde_json::to_string(delivered_snapshot)
         .map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
 
-    let share_token = current
-        .try_get::<Option<String>, _>("share_token")
-        .ok()
-        .flatten()
-        .unwrap_or_else(|| proposed_share_token(report_id));
+    // A report entering delivery must not reuse a token created before review.
+    let share_token = proposed_share_token();
 
     sqlx::query(
         r#"
@@ -804,13 +800,8 @@ fn completion_report_share_token_should_be_returned(
     status == "delivered" && delivered_at_present
 }
 
-fn proposed_share_token(report_id: &str) -> String {
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or(0);
-
-    format!("share_{report_id}_{nonce}")
+fn proposed_share_token() -> String {
+    Uuid::new_v4().simple().to_string()
 }
 
 fn status_history_id(report_id: &str) -> String {
@@ -900,7 +891,10 @@ mod tests {
     use super::{
         completion_report_share_token_should_be_proposed,
         completion_report_share_token_should_be_returned, decode_delivered_snapshot,
+        proposed_share_token,
     };
+    use std::collections::HashSet;
+    use uuid::Uuid;
 
     #[test]
     fn share_token_is_proposed_only_for_delivered_reports() {
@@ -937,6 +931,18 @@ mod tests {
             "in_review",
             true,
         ));
+    }
+
+    #[test]
+    fn new_share_tokens_are_opaque_random_v4_uuids() {
+        let mut tokens = HashSet::new();
+        for _ in 0..128 {
+            let token = proposed_share_token();
+            let uuid = Uuid::parse_str(&token).expect("share token should be a UUID");
+            assert_eq!(uuid.get_version_num(), 4);
+            assert_eq!(uuid.simple().to_string(), token);
+            assert!(tokens.insert(token));
+        }
     }
 
     #[test]
