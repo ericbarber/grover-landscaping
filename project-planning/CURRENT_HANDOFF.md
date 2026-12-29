@@ -14,8 +14,9 @@ This is the short restart document. Execution order lives in
   remains tagged `grover-approved-2026-12-03`. See [the delivery plan](../PLAN.md)
   for open physical-device checks and deferred work.
 - Check the [website workflow](https://github.com/ericbarber/grover-landscaping/actions/workflows/ci.yml)
-  for the exact deployed revision. The Pi target uses `AUTH_MODE=local_review`.
-  Render readiness returned `404` on December 29 before publication.
+  for the tested revision and image build. Verify the deployed revision and
+  readiness separately using the [protected pilot runbook](../docs/production-deployment.md).
+  Render readiness returned `404` on December 29.
 
 ## Active and next work
 

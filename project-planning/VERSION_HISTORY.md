@@ -1,5 +1,9 @@
 # Version History
 
+- 2026-12-29 — Simplified GitHub Actions to seven validation jobs with one
+  production image build. Local checks now verify the same runner and Docker
+  action versions. The Render pilot still requires separate readiness checks.
+
 - 2026-12-29 — Combined crew Home and Jobs, task photos, owner requests,
   phone sign-in guidance, optional HTTPS development authentication and the
   notification inbox with the current site. New report deliveries use random
@@ -327,19 +331,14 @@
   persisted PostgreSQL volume or credentials.
   Unprovisioned Render and AWS definitions, example origins, resource names,
   state-key guidance, tags, and operator profiles now use Yardfolio; existing
-  external resources remain subject to provider-specific migration. The next
-  Pi release uses a Yardfolio image tag, release-environment key, and deployment
-  directory; its database, private hostname, CI ACL tag, and repository identity
-  still require coordinated migration. A forward-only data migration renames
-  the seeded demo organization while preserving applied migration history. The
-  local Compose database, login, and volume now use Yardfolio after a logical
+  external resources remain subject to provider-specific migration.
+  A forward-only data migration renames the seeded demo organization while
+  preserving applied migration history. The local Compose database, login,
+  and volume now use Yardfolio after a logical
   backup and no-owner restore that retains application data without carrying
-  the bootstrap role into the new cluster. The next gated Pi stack also uses a
-  Yardfolio database and login; existing Pi data must be backed up and restored
-  into that new stack before deployment is enabled. The
-  production shell
-  cache version advances so existing installations receive the renamed shell
-  through the established update prompt without clearing offline work. The
+  the bootstrap role into the new cluster. The production shell cache version
+  advances so existing installations receive the renamed shell through the
+  established update prompt without clearing offline work. The
   active CSS variables, reusable component classes, Tailwind shadow utilities,
   public hero asset, frontend package, service-worker event/current cache,
   diagnostic downloads, temporary browser-test output, and current browser
@@ -681,30 +680,6 @@
   projections fail closed, Dispatcher/Billing remain visibly proposed, and the
   former domain module is retained only as a compatibility facade while
   top-level feature/state extraction continues.
-- 2026-09-18: Replaced the tailnet's default allow-all grant with member access
-  and a CI-only TCP/22 grant to the Pi. Confirmed that workstation ping, SSH,
-  and HTTPS access still work after the policy change; tagged runner access
-  awaits the first published GitHub Actions run.
-- 2026-09-18: Added the Tailscale federated Client ID and Audience to the
-  GitHub Pi deployment environment and configured Serve on the Pi. The private
-  HTTPS route passes TLS validation; it returns HTTP 502 until an application
-  image is deployed. The credential and tailnet grants still need validation
-  from a published workflow run.
-- 2026-09-18: Joined the development Pi to Tailscale, pinned its verified
-  tailnet SSH key in the GitHub environment, and created its private runtime
-  settings and healthy PostgreSQL volume. Tailscale Serve enablement, CI
-  federation, and first application deployment remain pending.
-- 2026-09-18: Reimaged the development Pi to 64-bit Debian Trixie and added a
-  guarded host-dependency installer using the official Docker and Tailscale
-  apt repositories. Docker Engine, Compose, and Tailscale services are active;
-  Docker works from a fresh unprivileged SSH login. Tailscale login, app
-  deployment, and HTTPS review remain pending.
-- 2026-09-18: Added an opt-in ARM64 Raspberry Pi development deployment job
-  that waits for all GitHub Actions checks, connects through an ephemeral
-  Tailscale CI node, transfers the image over pinned SSH, and verifies a
-  private Compose app with PostgreSQL. The Pi deploy script restores the prior
-  app image if readiness fails. The external Pi, tailnet Serve, and GitHub
-  credentials are not yet provisioned or verified.
 - 2026-09-17: Added the Property Manager delegation persistence foundation.
   A customer invitation and audit schema permits a property-scoped manager
   grant beside the owner's activation grant. The activation read still returns

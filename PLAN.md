@@ -27,7 +27,11 @@ and mobile WebKit, including read-state reconciliation and account isolation.
 Normal tabs update badges through the browser window. Installed apps keep
 the service worker's ordered badge reconciliation.
 
-The next checks are the hosted deployment, a real camera handoff and the
+GitHub Actions runs seven validation jobs, including one production image
+build. A green run verifies the commit. Confirm the deployed revision and
+readiness separately through the [protected pilot](docs/production-deployment.md).
+
+The next checks are the protected pilot, a real camera handoff and the
 [mobile device checks](docs/mobile-notification-handoff.md). GRV-MOB-001
 remains open until the device evidence is complete.
 
@@ -61,7 +65,6 @@ infer execution order from section position.
 | Lane | Current state | Next phase |
 | --- | --- | --- |
 | Repository | B0, B1, B3, the repository-owned B7/B8 contracts, and the B9 provider-to-delivered-outcome toolchain are implemented; full lifecycles, exact checkpoint receipts, isolated frontend entry, consolidated session control, and the seeded owner proposal path are live-verified; MG-Y1/open-decision is selected for Round 1 | Recruit two Yard Owners, instantiate each current-app condition immediately before use, then synthesize the matched findings |
-| Private review | The [November 23 run](https://github.com/ericbarber/grover-landscaping/actions/runs/45227557690) passed the repository checks but could not reach the private Pi for deployment | Verify the deployed revision and site health after the next successful deploy |
 | Protected hosting | No healthy Render/Cognito deployment is available from the current environment | R1 preflight, then external R2 provisioning and R3 smoke |
 | Product | Core workflows plus activity-to-Recovery exception handoff are delivered; B1/B3 and repository-owned B7/B8 work are implemented, B6/B9 preparations are ready, and a bounded B10 decision packet awaits approval | Approve or revise B10 boundaries while B4/B5/B6/B8/B9 evidence proceeds in an authorized environment |
 | Design | Prior concepts remain review inputs; Yardfolio Study M1 remains open, eight M2 task moments are simulated, and live provider-to-outcome fixtures are repeatable | Run B9 participant sessions and synthesize evidence before B2 expansion |
@@ -287,33 +290,6 @@ Chromium-mobile journeys with one intentional desktop-only skip. GL-02 remains
 the existing external R2/R3 protected-hosting gate; GL-06 remains physical iOS/
 Android pilot-device evidence after that environment is available.
 
-### Raspberry Pi development hosting
-
-- The repository has an opt-in `main` deployment job gated by all CI checks,
-  an ARM64 image build, private Compose runtime, readiness/rollback script,
-  and Tailscale setup instructions. SSH key access to `eric480@192.168.50.10`
-  works after a verified host-key change. The Raspberry Pi 3 Model B with 1 GB
-  RAM now runs 64-bit Debian Trixie (`aarch64`). A prior home-directory backup
-  is held outside the repository. Docker Engine, Compose, and Tailscale are
-  installed and their services active; a fresh SSH session can use Docker.
-- The GitHub `pi-development` environment exists with a `main`-only branch
-  policy and a dedicated CI SSH private-key secret. `PI_DEPLOY_ENABLED=false`.
-  The matching CI public key is installed on the Pi and was verified with a
-  dedicated-key SSH login through Tailscale. The Compose and deployment files
-  are copied to the Pi with matching checksums. The Pi joined the tailnet as
-  `grover-dev-pi.tailf6631b.ts.net`; its SSH host key was pinned in the GitHub
-  environment, and `PI_TAILSCALE_HOST` is set. A private runtime `.env` exists
-  on the Pi and PostgreSQL is healthy with a named data volume. The owner
-  enabled Tailscale Serve and the Pi routes its private HTTPS address to local
-  port 10000. TLS validation succeeds; HTTP 502 is expected until an app image
-  runs. The Tailscale OIDC Client ID and Audience are stored in GitHub
-  environment secrets, but the credential and tailnet grants cannot be
-  exercised until the workflow runs. The broad allow-all tailnet grant was
-  replaced with full access for user-owned member devices and a restricted
-  `tag:grover-ci` to Pi TCP/22 grant. Workstation ping, SSH, and HTTPS still
-  reach the Pi after the policy change. Verify the tagged runner and first
-  deployment after publication. No application image has been deployed yet.
-
 ### Yardfolio Study independent planning and review
 
 The [working mission and core values](project-planning/MISSION_AND_VALUES.md)
@@ -453,11 +429,7 @@ Current state:
   family name as a current product identity. Planned Render/AWS resources and
   their operator runbooks use the Yardfolio namespace. The local Compose
   database, role, and volume now use Yardfolio after a logical backup and
-  no-owner restore. The next Pi stack uses a Yardfolio database and role as well;
-  already-issued Pi network and repository identifiers remain isolated behind
-  the compatibility plan. The Pi release image, environment
-  key, and deployment directory are Yardfolio-namespaced for the next gated
-  release; its private hostname and CI ACL tag still require external changes.
+  no-owner restore.
   A forward-only database migration replaces the seeded organization display
   name without altering the checksum of the applied migration that introduced
   it.

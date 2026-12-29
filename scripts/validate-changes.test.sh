@@ -51,6 +51,7 @@ assert_contains "${migration_output}" "apply-local-migrations.sh"
 
 workflow_output="$(bash "${validator}" --dry-run -- .github/workflows/ci.yml)"
 assert_contains "${workflow_output}" "Selected validation scopes: repository"
+assert_contains "${workflow_output}" "CI action runtime"
 assert_contains "${workflow_output}" "docker compose config --quiet"
 assert_contains "${workflow_output}" "quality-budget"
 assert_contains "${workflow_output}" "product-brand"
