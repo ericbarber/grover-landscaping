@@ -761,6 +761,8 @@ export function App() {
     discardPhotoConflict,
   } = useFieldOfflineRecovery({
     actorId: auth.userId,
+    stopProgress: fieldControls.stopProgress,
+    fieldEvidence: fieldControls.fieldEvidence,
     selectedJobId,
     setJobs,
     setSelectedJob,
@@ -1178,7 +1180,7 @@ export function App() {
   }
 
   async function handleChecklistItemChange(itemId: string, completed: boolean) {
-    if (!selectedJobId || !selectedJob) return;
+    if (!fieldControls.fieldEvidence || !selectedJobId || !selectedJob) return;
     const ownerRequest = itemId.startsWith('owner_task_');
     const confirmOnline = ownerRequest && navigator.onLine;
     if (confirmOnline) {
@@ -1229,7 +1231,7 @@ export function App() {
   }
 
   async function handleStartJob() {
-    if (!selectedJobId) {
+    if (!fieldControls.stopProgress || !selectedJobId) {
       return;
     }
 
@@ -1260,7 +1262,7 @@ export function App() {
   }
 
   async function handleCompleteJob() {
-    if (!selectedJobId) {
+    if (!fieldControls.fieldEvidence || !selectedJobId) {
       return;
     }
 
@@ -1320,7 +1322,7 @@ export function App() {
   }
 
   async function handleAddOnStatusChange(addOnId: string, status: JobAddOn['status']) {
-    if (!selectedJobId) return;
+    if (!fieldControls.stopProgress || !selectedJobId) return;
 
     const result = await runFieldAddOnMutationCommand({
       jobId: selectedJobId,
@@ -1682,7 +1684,7 @@ export function App() {
   }
 
   async function handlePhotoSelected(file: File, photoType: FieldPhotoType, taskId?: string) {
-    if (!selectedJobId) {
+    if (!fieldControls.fieldEvidence || !selectedJobId) {
       return;
     }
 

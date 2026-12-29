@@ -133,6 +133,8 @@ export async function discardFieldOfflineConflict<T>(
 
 interface FieldOfflineRecoveryOptions {
   actorId: string | null | undefined;
+  stopProgress: boolean;
+  fieldEvidence: boolean;
   selectedJobId: string | null;
   setJobs: Dispatch<SetStateAction<YardCareJob[]>>;
   setSelectedJob: Dispatch<SetStateAction<JobDetail | null>>;
@@ -141,6 +143,8 @@ interface FieldOfflineRecoveryOptions {
 
 export function useFieldOfflineRecovery({
   actorId,
+  stopProgress,
+  fieldEvidence,
   selectedJobId,
   setJobs,
   setSelectedJob,
@@ -166,6 +170,8 @@ export function useFieldOfflineRecovery({
       ).jobMutations;
       for (const mutation of mutations) {
         if (mutation.syncState === 'conflict') break;
+        // Keep the queue in order until this actor regains the required access.
+        if (mutation.action === 'start' ? !stopProgress : !fieldEvidence) break;
         try {
           const result = mutation.action === 'start'
             ? await startJob(mutation.jobId, mutation.id)
@@ -193,10 +199,10 @@ export function useFieldOfflineRecovery({
       jobReplayInProgress.current = false;
       setIsReplayingJobs(false);
     }
-  }, [actorId]);
+  }, [actorId, stopProgress, fieldEvidence]);
 
   const replayChecklist = useCallback(async () => {
-    if (!actorId || !navigator.onLine || checklistReplayInProgress.current) return;
+    if (!fieldEvidence || !actorId || !navigator.onLine || checklistReplayInProgress.current) return;
     checklistReplayInProgress.current = true;
     setIsReplayingChecklist(true);
     try {
@@ -235,10 +241,10 @@ export function useFieldOfflineRecovery({
       checklistReplayInProgress.current = false;
       setIsReplayingChecklist(false);
     }
-  }, [actorId]);
+  }, [actorId, fieldEvidence]);
 
   const replayPhotos = useCallback(async () => {
-    if (!actorId || !navigator.onLine || photoReplayInProgress.current) return;
+    if (!fieldEvidence || !actorId || !navigator.onLine || photoReplayInProgress.current) return;
     photoReplayInProgress.current = true;
     setIsReplayingPhotos(true);
     let replayedAny = false;
@@ -283,7 +289,7 @@ export function useFieldOfflineRecovery({
       photoReplayInProgress.current = false;
       setIsReplayingPhotos(false);
     }
-  }, [actorId, setJobs, setUploadTickets]);
+  }, [actorId, fieldEvidence, setJobs, setUploadTickets]);
 
   const queueJobLifecycle = useCallback(async (
     organizationId: string | null | undefined,

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectActionAboveMobileWorkspaceNavigation } from './support/mobileWorkspaceLayout';
+import { workspaceRolloutFixture } from './workspace-rollout-fixture';
 
 const reviewers = [
   ['organization-owner', 'Olivia — Organization Owner', 'OrganizationOwner'],
@@ -58,6 +59,7 @@ test.beforeEach(async ({ page }) => {
           username: displayName,
           verified_email: `${reviewerId}@example.test`,
           claim_roles: [role],
+          workspace_rollout: workspaceRolloutFixture(role, 'organization', 'org_demo_landscaping', 'org_demo_landscaping'),
           memberships: [{
             id: `membership-${reviewerId}`,
             organization_id: 'org_demo_landscaping',
@@ -105,6 +107,7 @@ test('workspace access verification fails closed and recovers without a reload',
         username: 'Olivia — Organization Owner',
         verified_email: 'organization-owner@example.test',
         claim_roles: ['OrganizationOwner'],
+        workspace_rollout: workspaceRolloutFixture('OrganizationOwner', 'organization', 'org_demo_landscaping', 'org_demo_landscaping'),
         memberships: [{
           id: 'membership-organization-owner',
           organization_id: 'org_demo_landscaping',
@@ -144,6 +147,7 @@ test('an unscoped role claim receives Home only until membership is assigned', a
       username: 'Carlos — Crew Member',
       verified_email: 'crew-member@example.test',
       claim_roles: ['CrewMember'],
+      workspace_rollout: workspaceRolloutFixture('CrewMember'),
       memberships: [],
     }),
   }));
@@ -156,6 +160,145 @@ test('an unscoped role claim receives Home only until membership is assigned', a
   await expect(navigation.getByRole('button', { name: 'Route', exact: true })).toHaveCount(0);
   await expect(navigation.getByRole('button', { name: 'Jobs', exact: true })).toHaveCount(0);
   await expect(navigation.getByRole('button', { name: /Manage|Support/ })).toHaveCount(0);
+});
+
+test('a managed first unit withholds later manager feeds', async ({ page }) => {
+  const laterFeedRequests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if ([
+      '/customer-portal/visits',
+      '/completion-reports',
+      '/notifications',
+      '/operational-activity',
+      '/photo-processing-jobs',
+    ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
+      laterFeedRequests.push(path);
+    }
+  });
+  await page.route('http://localhost:8080/me/access', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      user_id: 'local-review-organization-owner',
+      username: 'Olivia — Organization Owner',
+      verified_email: 'organization-owner@example.test',
+      claim_roles: ['OrganizationOwner'],
+      workspace_rollout: {
+        contract_version: 2,
+        enforcement_mode: 'managed',
+        rollout_mode: 'cohort',
+        personas: [{
+          persona_id: 'company-owner',
+          scope: {
+            scope_type: 'organization',
+            scope_id: 'org_demo_landscaping',
+            organization_id: 'org_demo_landscaping',
+          },
+          enabled_unit: 'o1',
+          capabilities: {
+            company_readiness: true,
+            daily_operations: false,
+            customers_and_team: false,
+            reports_and_recovery: false,
+          },
+        }],
+      },
+      memberships: [{
+        id: 'membership-organization-owner',
+        organization_id: 'org_demo_landscaping',
+        organization_name: 'Grover Demo Landscaping',
+        organization_type: 'yard_care_company',
+        user_id: 'local-review-organization-owner',
+        display_name: 'Olivia — Organization Owner',
+        role: 'OrganizationOwner',
+        status: 'active',
+        scope_type: 'organization',
+        scope_id: 'org_demo_landscaping',
+      }],
+    }),
+  }));
+
+  await page.goto('/app');
+  const navigation = page.getByRole('navigation', { name: 'Desktop workspace' });
+  await navigation.getByRole('button', { name: 'Manage', exact: true }).click();
+  const managerHome = page.getByRole('heading', { name: 'Choose what you need to do' })
+    .locator('xpath=ancestor::section[1]');
+  await expect(managerHome.getByRole('button', { name: /Overview/ })).toBeVisible();
+  await expect(managerHome.getByRole('button', { name: /Schedule|Customers|Team|Reports|Recovery/ }))
+    .toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  expect(laterFeedRequests).toEqual([]);
+});
+
+test('a read-only crew keeps offline changes on the phone through reconnect', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (/^\/(jobs|day-plans)\//.test(pathname) && ['POST', 'PUT', 'PATCH'].includes(request.method())) {
+      writes.push(pathname);
+    }
+  });
+  const organizationId = 'org_demo_landscaping';
+  const actorId = 'local-review-crew-lead';
+  await page.route('http://localhost:8080/me/access', (route) => route.fulfill({
+    json: {
+      user_id: actorId,
+      username: 'Leah',
+      verified_email: 'crew-lead@example.test',
+      claim_roles: ['CrewLead'],
+      workspace_rollout: {
+        contract_version: 2,
+        enforcement_mode: 'managed',
+        rollout_mode: 'cohort',
+        personas: [{
+          persona_id: 'crew-lead',
+          scope: { scope_type: 'crew', scope_id: 'crew_1001', organization_id: organizationId },
+          enabled_unit: 'c1',
+          capabilities: {
+            day_plan_visibility: true,
+            stop_execution: false,
+            field_proof: false,
+            changes_and_recovery: false,
+          },
+        }],
+      },
+      memberships: [{
+        id: 'membership-crew-lead', organization_id: organizationId,
+        organization_name: 'Grover Demo Landscaping', organization_type: 'yard_care_company',
+        user_id: actorId, display_name: 'Leah', role: 'CrewLead', status: 'active',
+        scope_type: 'crew', scope_id: 'crew_1001',
+      }],
+    },
+  }));
+  await page.goto('/');
+  await page.evaluate(async (identity) => {
+    sessionStorage.setItem('yardfolio.local-reviewer-id', 'crew-lead');
+    const queue = await import('/src/domain/offlineMutationQueue.ts');
+    const stop = { ...identity, dayPlanId: 'plan_queued', stopId: 'stop_queued' };
+    const job = { ...identity, jobId: 'job_queued' };
+    await queue.enqueueStopProgressMutation({ ...stop, status: 'in_progress' });
+    await queue.enqueueDayPlanAmendmentMutation({
+      ...stop, amendmentType: 'remove_stop', requestedByCrewId: 'crew_1001',
+    });
+    await queue.enqueueJobLifecycleMutation({ ...job, action: 'start' });
+    await queue.enqueueChecklistMutation({ ...job, checklistItemId: 'item_queued', completed: true });
+    await queue.enqueuePhotoUploadMutation(
+      { ...job, photoType: 'after', fileName: 'after.png' },
+      new Blob(['queued photo'], { type: 'image/png' }),
+    );
+  }, { actorId, organizationId });
+  await page.goto('/app');
+  await page.getByRole('navigation', { name: 'Desktop workspace' })
+    .getByRole('button', { name: 'Route', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Stop execution access needed' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Route-change access needed' })).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForLoadState('networkidle');
+  expect(await page.evaluate(async (actor) => {
+    const queue = await import('/src/domain/offlineMutationQueue.ts');
+    return (await queue.listOfflineMutationsForActor(actor)).map((m) => m.syncState);
+  }, actorId)).toEqual(Array(5).fill('pending'));
+  expect(writes).toEqual([]);
 });
 
 test('desktop local review changes the rendered workspace, not only its title', async ({ page }) => {

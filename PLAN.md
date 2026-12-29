@@ -11,6 +11,12 @@ inbox, phone sign-in guidance and the optional HTTPS Cognito preview. The
 preview requires separate configuration. No cloud resources are provisioned
 by this integration.
 
+Managed workspaces check field permissions before sending visit updates,
+including automatic retries after a reconnect. In the read-only crew browser
+test, five queued records (stop, route change, job, checklist and photo)
+remain pending without a write. The company readiness view also keeps later
+manager tools and feeds out of the initial workspace.
+
 The next checks are the hosted deployment, a real camera handoff and the
 [mobile device checks](docs/mobile-notification-handoff.md). GRV-MOB-001
 remains open until the device evidence is complete.
