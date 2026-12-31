@@ -8,6 +8,8 @@ The approved product direction is documented in [Owner-first rollout](project-pl
 
 OF-01 inspection identified owner setup language that implied a provider was required and a connection-step notice that could incorrectly imply no provider relationship existed. The first OF-04 candidate adds a clear finish-for-now action for a saved brief, describes provider connection as optional, and updates the owner acquisition browser regression. The full browser/build gate remains pending; this does not close OF-04 or any pilot gate.
 
+The next OF-04 candidate separates optional photograph-list failures from successful yard brief persistence and recovery, preserves the saved brief and exposes a photo-only retry without replaying the brief save. The browser regression exercises temporary photo-list unavailability after save and while returning to an existing brief. Five extracted-handler checks pass for save/retry, returning-owner recovery, and stale photo response isolation; full browser/build verification remains pending.
+
 ## December 29 website integration
 
 The combined site keeps the December 3 design baseline and the current

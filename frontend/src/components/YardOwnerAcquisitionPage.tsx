@@ -261,6 +261,7 @@ export function YardOwnerAcquisitionPage() {
   const [yardBriefDraft, setYardBriefDraft] = useState<YardBriefDraft>(emptyYardBrief);
   const [briefLoading, setBriefLoading] = useState(false);
   const [intakeMedia, setIntakeMedia] = useState<OwnerIntakeMedia[]>([]);
+  const [mediaLoadState, setMediaLoadState] = useState<'idle' | 'loading' | 'unavailable'>('idle');
   const [connectionProgress, setConnectionProgress] = useState<OwnerProviderConnectionProgress[]>([]);
   const [connectionLoading, setConnectionLoading] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -275,12 +276,28 @@ export function YardOwnerAcquisitionPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const propertyLoadVersion = useRef(0);
+  const mediaLoadVersion = useRef(0);
+  const loadIntakeMedia = useCallback(async (propertyId: string, propertyVersion: number) => {
+    if (propertyVersion !== propertyLoadVersion.current) return;
+    const version = ++mediaLoadVersion.current;
+    const isCurrent = () => propertyVersion === propertyLoadVersion.current && version === mediaLoadVersion.current;
+    setMediaLoadState('loading');
+    try {
+      const photos = await fetchOwnerIntakeMedia(propertyId);
+      if (!isCurrent()) return;
+      setIntakeMedia(photos);
+      setMediaLoadState('idle');
+    } catch {
+      if (isCurrent()) setMediaLoadState('unavailable');
+    }
+  }, []);
   const loadSelectedProperty = useCallback(async (propertyId: string) => {
     const version = ++propertyLoadVersion.current;
     setSelectedPropertyId(propertyId);
     setYardBrief(null);
     setYardBriefDraft(emptyYardBrief);
     setIntakeMedia([]);
+    setMediaLoadState('idle');
     setConnectionProgress([]);
     setBriefLoading(true);
     setError(null);
@@ -298,7 +315,6 @@ export function YardOwnerAcquisitionPage() {
         if (isApiErrorCode(loadError, 'owner_yard_brief_not_found')) return null;
         throw loadError;
       });
-      const photos = loaded ? await fetchOwnerIntakeMedia(propertyId) : [];
       if (version !== propertyLoadVersion.current) return;
       setYardBrief(loaded);
       setYardBriefDraft(loaded ? {
@@ -307,7 +323,7 @@ export function YardOwnerAcquisitionPage() {
         cadencePreference: loaded.cadencePreference,
         considerations: loaded.considerations,
       } : emptyYardBrief);
-      setIntakeMedia(photos);
+      if (loaded) await loadIntakeMedia(propertyId, version);
       await progressPromise;
       if (version !== propertyLoadVersion.current) return;
       setMediaFile(null);
@@ -321,7 +337,7 @@ export function YardOwnerAcquisitionPage() {
         setConnectionLoading(false);
       }
     }
-  }, []);
+  }, [loadIntakeMedia]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -432,10 +448,12 @@ export function YardOwnerAcquisitionPage() {
       setAddressConfirmed(false);
       setAuthorityAttested(false);
       setShowPropertyForm(false);
+      ++propertyLoadVersion.current;
       setSelectedPropertyId(saved.propertyId);
       setYardBrief(null);
       setYardBriefDraft(emptyYardBrief);
       setIntakeMedia([]);
+      setMediaLoadState('idle');
       setConnectionProgress([]);
       setNotice(`${saved.displayName} is saved privately. No provider can see it yet.`);
       trackMarketingEvent('setup_stage_completed', 'yard_owner', 'property');
@@ -509,18 +527,20 @@ export function YardOwnerAcquisitionPage() {
     setSaving(true);
     setError(null);
     setNotice(null);
+    const propertyVersion = propertyLoadVersion.current;
     try {
       const saved = await saveOwnerYardBrief(selectedPropertyId, { ...yardBriefDraft, status });
+      if (propertyVersion !== propertyLoadVersion.current) return;
       setYardBrief(saved);
-      if (status === 'ready') setIntakeMedia(await fetchOwnerIntakeMedia(selectedPropertyId));
       setNotice(status === 'ready'
         ? `Yard brief version ${saved.version} is ready and still private.`
         : `Private draft version ${saved.version} is saved.`);
       if (status === 'ready') {
         trackMarketingEvent('setup_stage_completed', 'yard_owner', 'yard_brief_ready');
+        await loadIntakeMedia(selectedPropertyId, propertyVersion);
       }
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Your private yard brief could not be saved.'));
+      if (propertyVersion === propertyLoadVersion.current) setError(errorMessage(saveError, 'Your private yard brief could not be saved.'));
     } finally {
       setSaving(false);
     }
@@ -832,7 +852,7 @@ export function YardOwnerAcquisitionPage() {
                         </p>
                       ) : null}
                       {yardBrief?.status === 'ready' && <a href={`/app/yard-owner?view=tasks&property=${encodeURIComponent(selectedPropertyId ?? '')}`} className="yardfolio-button-secondary">Tasks for your yard</a>}
-                      {yardBrief?.status === 'ready' || intakeMedia.length > 0 ? (
+                      {yardBrief?.status === 'ready' || intakeMedia.length > 0 || mediaLoadState !== 'idle' ? (
                         <section
                           aria-labelledby={inputId('photo-title')}
                           className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5"
@@ -848,6 +868,22 @@ export function YardOwnerAcquisitionPage() {
                             again before sharing with any provider.
                           </p>
 
+                          {mediaLoadState === 'loading' ? (
+                            <p className="mt-5 text-sm text-slate-700" role="status">Loading private photographs…</p>
+                          ) : mediaLoadState === 'unavailable' ? (
+                            <div className="mt-5 rounded-xl border border-amber-300 bg-white p-4">
+                              <p className="text-sm text-amber-950" role="alert">
+                                Private photographs could not be loaded. Your saved yard brief is unchanged.
+                              </p>
+                              <button
+                                className="mt-3 min-h-11 rounded-lg border border-emerald-800 px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
+                                onClick={() => { if (selectedPropertyId) void loadIntakeMedia(selectedPropertyId, propertyLoadVersion.current); }}
+                                type="button"
+                              >
+                                Retry photographs
+                              </button>
+                            </div>
+                          ) : <>
                           {intakeMedia.length > 0 ? (
                             <ul aria-label="Private yard photographs" className="mt-5 grid gap-3">
                               {intakeMedia.map((media) => {
@@ -1026,6 +1062,7 @@ export function YardOwnerAcquisitionPage() {
                             </button>
                             </div></>
                           )}
+                          </>}
                         </section>
                       ) : null}
                       </> : <>
