@@ -5,7 +5,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/health/ready', (route) => route.fulfill({ json: { status: 'ok' } }));
 });
 
-test('a verified owner creates a private profile and reconfirms a changed address', async ({ page }) => {
+test('a verified owner creates a private profile and reconfirms a changed address', async ({ page }, testInfo) => {
+  const captureReview = async (name: string) => page.screenshot({ path: testInfo.outputPath(`qa-${name}.png`), animations: 'disabled' });
   let yardBriefVersion = 0;
   let latestBrief: Record<string, unknown> | undefined;
   let mediaVersion = 0;
@@ -289,6 +290,7 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await expect(addressConfirmation).not.toBeChecked();
   await addressConfirmation.check();
   await page.getByLabel('I am authorized to request yard care for this property.').check();
+  await captureReview('property-registration');
   await page.getByRole('button', { name: 'Save private property' }).click();
 
   await expect(page.getByText('Home is saved privately. No provider can see it yet.')).toBeVisible();
@@ -324,14 +326,17 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await expect(page.getByRole('alert')).toContainText('Private photographs could not be loaded. Your saved yard brief is unchanged.');
   await expect(page.getByText('No photographs added. Your ready yard brief is complete without them.')).not.toBeVisible();
   await expect(page.getByRole('button', { name: 'Add private photograph' })).not.toBeVisible();
+  await captureReview('saved-brief-photo-unavailable');
   await page.getByRole('button', { name: 'Retry photographs' }).click();
   await expect(page.getByText('No photographs added. Your ready yard brief is complete without them.')).toBeVisible();
   expect(yardBriefVersion).toBe(2);
+  await captureReview('saved-brief-photo-recovered');
   await expect(page.getByText('Your saved yard brief is available whenever you return. Photographs and connecting a care company are optional.')).toBeVisible();
   await page.getByRole('button', { name: 'Finish for now — back to properties' }).click();
   await expect(page.getByRole('heading', { name: 'Your properties' })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Connect care' })).not.toBeVisible();
   expect(invitationRequestKeys).toHaveLength(0);
+  await captureReview('independent-owner-properties');
   await page.getByRole('button', { name: 'Yard brief, complete' }).click();
   await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).toBeFocused();
   await expect(page.getByText('Version 2 · ready')).toBeVisible();
@@ -342,6 +347,7 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await expect(page.getByRole('region', { name: 'Connect care' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Provider connection progress' })).toBeVisible();
   await expect(page.getByText('No provider connection has started.')).toBeVisible();
+  await captureReview('optional-provider-connection');
   const refreshProgress = page.getByRole('button', { name: 'Refresh progress' });
   await refreshProgress.focus();
   await refreshProgress.click();

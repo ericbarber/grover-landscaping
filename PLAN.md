@@ -10,6 +10,10 @@ OF-01 inspection identified owner setup language that implied a provider was req
 
 The next OF-04 candidate separates optional photograph-list failures from successful yard brief persistence and recovery, preserves the saved brief and exposes a photo-only retry without replaying the brief save. The browser regression exercises temporary photo-list unavailability after save and while returning to an existing brief. Five extracted-handler checks pass for save/retry, returning-owner recovery, and stale photo response isolation; full browser/build verification remains pending.
 
+## Yard owner QA and isolated staging
+
+A draft owner-first PR and [staging/QA runbook](docs/yard-owner-staging-qa.md) establish a separate loopback-only synthetic review stack. CI runs an exact candidate-image staging smoke using an isolated PostgreSQL database and saves synthetic owner browser screenshots. The first PR run passed frontend type checking and tests but exceeded the total distribution budget by 629 bytes. Shared owner-screen class literals are consolidated without changing styling or the budget. This is configuration and test coverage pending CI evidence, not a provisioned hosted staging environment or production approval.
+
 ## December 29 website integration
 
 The combined site keeps the December 3 design baseline and the current
