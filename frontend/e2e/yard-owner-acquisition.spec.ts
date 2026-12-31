@@ -312,6 +312,14 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await page.getByRole('button', { name: 'Save ready brief' }).click();
   await expect(page.getByText('Yard brief version 2 is ready and still private.')).toBeVisible();
   await expect(page.getByText('Version 2 · ready')).toBeVisible();
+  await expect(page.getByText('Your saved yard brief is available whenever you return. Photographs and connecting a care company are optional.')).toBeVisible();
+  await page.getByRole('button', { name: 'Finish for now — back to properties' }).click();
+  await expect(page.getByRole('heading', { name: 'Your properties' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Connect care' })).not.toBeVisible();
+  expect(invitationRequestKeys).toHaveLength(0);
+  await page.getByRole('button', { name: 'Yard brief, complete' }).click();
+  await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).toBeFocused();
+  await expect(page.getByText('Version 2 · ready')).toBeVisible();
   await expect(page.getByText('This is your starting brief—not a measurement, diagnosis, price, work order, or provider instruction.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add useful views without diagnosing the yard' })).toBeVisible();
   await page.getByRole('button', { name: 'Connect care', exact: true }).click();
@@ -390,7 +398,7 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await expect(page.getByText('The private photograph was deleted.')).toBeVisible();
   await expect(page.getByText('front-yard.jpg')).not.toBeVisible();
   await page.getByRole('button', { name: 'Continue to connect care' }).click();
-  await expect(page.getByText('Private intake is complete. No provider connection or sharing has started.')).toBeVisible();
+  await expect(page.getByText('Your saved yard brief is ready. Opening this step does not send an invitation or change sharing permissions.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Provider connection progress' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).not.toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

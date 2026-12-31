@@ -824,8 +824,13 @@ export function YardOwnerAcquisitionPage() {
                       <div className="mt-6 flex flex-wrap gap-3">
                         <button className="min-h-12 rounded-xl bg-emerald-800 px-6 font-black text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => void saveBrief('ready')} type="button">{saving ? 'Saving…' : 'Save ready brief'}</button>
                         <button className="min-h-12 rounded-xl border border-slate-300 px-5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60" disabled={saving} onClick={() => void saveBrief('draft')} type="button">Save private draft</button>
-                        <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" onClick={() => navigateToStep(1)} type="button">Back to properties</button>
+                        <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" disabled={saving || mediaSaving} onClick={() => navigateToStep(1)} type="button">{yardBrief?.status === 'ready' ? 'Finish for now — back to properties' : 'Back to properties'}</button>
                       </div>
+                      {yardBrief?.status === 'ready' ? (
+                        <p className="mt-3 text-sm leading-6 text-slate-600">
+                          Your saved yard brief is available whenever you return. Photographs and connecting a care company are optional.
+                        </p>
+                      ) : null}
                       {yardBrief?.status === 'ready' && <a href={`/app/yard-owner?view=tasks&property=${encodeURIComponent(selectedPropertyId ?? '')}`} className="yardfolio-button-secondary">Tasks for your yard</a>}
                       {yardBrief?.status === 'ready' || intakeMedia.length > 0 ? (
                         <section
@@ -1012,7 +1017,7 @@ export function YardOwnerAcquisitionPage() {
                             <button
                               className="min-h-12 rounded-xl px-4 font-bold text-slate-700 hover:bg-white"
                               onClick={() => {
-                                setNotice('Private intake is complete. No provider connection or sharing has started.');
+                                setNotice('Your saved yard brief is ready. Opening this step does not send an invitation or change sharing permissions.');
                                 selectStep(3);
                               }}
                               type="button"
@@ -1024,9 +1029,9 @@ export function YardOwnerAcquisitionPage() {
                         </section>
                       ) : null}
                       </> : <>
-                      <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Step 4 of 4</p>
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Optional next step</p>
                       <h2 className="mt-2 text-2xl font-black outline-none focus-visible:ring-4 focus-visible:ring-emerald-200" id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Connect care</h2>
-                      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Invite a yard-care company you know, then follow each owner-controlled stage here.</p>
+                      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">When you are ready, invite a yard-care company you know. You can keep using your private yard brief without connecting a company.</p>
                       <button className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-slate-100" onClick={() => navigateToStep(2)} type="button">
                         ← Back to yard brief
                       </button>

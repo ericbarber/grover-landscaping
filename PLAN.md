@@ -6,6 +6,8 @@ This file tracks what has been delivered, what is actively being built, what is 
 
 The approved product direction is documented in [Owner-first rollout](project-planning/OWNER_FIRST_ROLLOUT.md). Start with the existing private owner register and independent yard value; expand known-provider connections after participant and external assurance, then crew and company operations. A separate agentic operations vertical remains design-only until tenant-scoped tools and human approval are validated. No product behavior or release-gate status changes in this planning slice.
 
+OF-01 inspection identified owner setup language that implied a provider was required and a connection-step notice that could incorrectly imply no provider relationship existed. The first OF-04 candidate adds a clear finish-for-now action for a saved brief, describes provider connection as optional, and updates the owner acquisition browser regression. The full browser/build gate remains pending; this does not close OF-04 or any pilot gate.
+
 ## December 29 website integration
 
 The combined site keeps the December 3 design baseline and the current
