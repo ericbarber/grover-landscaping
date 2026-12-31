@@ -2,6 +2,10 @@
 
 This file tracks what has been delivered, what is actively being built, what is planned next, and what is intentionally backlogged. Keep this file focused on product delivery status, not detailed design notes.
 
+## Owner-first rollout and agentic operations
+
+The approved product direction is documented in [Owner-first rollout](project-planning/OWNER_FIRST_ROLLOUT.md). Start with the existing private owner register and independent yard value; expand known-provider connections after participant and external assurance, then crew and company operations. A separate agentic operations vertical remains design-only until tenant-scoped tools and human approval are validated. No product behavior or release-gate status changes in this planning slice.
+
 ## December 29 website integration
 
 The combined site keeps the December 3 design baseline and the current

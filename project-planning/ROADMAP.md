@@ -14,6 +14,8 @@ Current execution order and phase exit evidence live in
 are strategic scope and delivered context; section order is not an active work
 queue.
 
+The [owner-first rollout](OWNER_FIRST_ROLLOUT.md) sequences private yard registration and independent value before known-provider connection, crew and small-business operations expansion. It also defines the separate, approval-gated agentic operations vertical for residential yard-care businesses. The existing delivery board and release gates retain precedence.
+
 The approved best-in-class product program is detailed in
 [`BEST_IN_CLASS_DELIVERY_PLAN.md`](BEST_IN_CLASS_DELIVERY_PLAN.md). It adds a
 repository sequence for company first-value onboarding, customer-controlled

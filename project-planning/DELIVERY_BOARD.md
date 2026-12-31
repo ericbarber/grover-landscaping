@@ -27,6 +27,10 @@ Reach a protected, observable pilot without slowing routine development. Keep
 one repository-owned phase moving while the separate hosted-release lane waits
 for account access or live-service evidence.
 
+## Owner-first rollout lane
+
+The [owner-first rollout](OWNER_FIRST_ROLLOUT.md) defines O0–O7 adoption gates, prioritized OF-01–06 work and the design-only AI-01 vertical. Begin OF-01 (registration and resume audit) alongside existing B9 readiness; recruit the first two owners under the existing study protocol. Preserve the protected hosting, 3E5, B10 and device gates. Owner registration already exists; the next work is verification and evidence-driven improvements rather than duplicate implementation. No new cohort or provider delivery is authorized by this lane.
+
 ## Current position
 
 | Lane | State | Current outcome | Next gate |
