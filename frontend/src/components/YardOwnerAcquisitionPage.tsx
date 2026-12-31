@@ -35,6 +35,27 @@ type PropertyDraft = Omit<CreateOwnerPropertyInput, 'addressConfirmed' | 'author
 type YardBriefDraft = Omit<SaveOwnerYardBriefInput, 'status'>;
 type OwnerSetupStep = 0 | 1 | 2 | 3;
 
+// Shared literal classes keep repeated owner-screen styling consistent.
+const stepHeadingClass = 'mt-2 text-2xl font-black outline-none focus-visible:ring-4 focus-visible:ring-emerald-200';
+const backButtonClass = 'min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100';
+const stepLabelClass = 'text-xs font-black uppercase tracking-[0.18em] text-emerald-700';
+const saveButtonClass = 'min-h-12 rounded-xl bg-emerald-800 px-6 font-black text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60';
+const fieldLabelClass = 'text-sm font-bold text-slate-800';
+const inlineOptionClass = 'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50';
+const stackedOptionClass = 'flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50';
+const detailRowClass = 'flex flex-wrap items-start justify-between gap-3';
+const photoActionClass = 'min-h-11 rounded-lg border border-emerald-800 px-3 text-xs font-bold text-emerald-900';
+const photoEyebrowClass = 'text-xs font-black uppercase tracking-[0.16em] text-amber-800';
+const mutedMetaClass = 'font-bold uppercase tracking-wide text-slate-500';
+const headingRowClass = 'flex flex-wrap items-start justify-between gap-4';
+const stepDescriptionClass = 'mt-2 max-w-2xl text-sm leading-6 text-slate-600';
+const fieldHintClass = 'mt-0.5 block text-xs leading-5 text-slate-500';
+const sectionActionsClass = 'mt-6 flex flex-wrap gap-3';
+const detailDescriptionClass = 'mt-1 text-sm leading-6 text-slate-700';
+const photoNoteClass = 'mt-3 text-xs leading-5 text-slate-600';
+const detailValueClass = 'mt-1 font-semibold text-slate-800';
+const sectionHeadingClass = 'text-sm font-black text-slate-900';
+
 const emptyProperty: PropertyDraft = {
   displayName: 'Home',
   addressLine1: '',
@@ -90,10 +111,10 @@ function Field({
 }) {
   return (
     <label className={`block ${className}`} htmlFor={id}>
-      <span className="text-sm font-bold text-slate-800">
+      <span className={fieldLabelClass}>
         {label}{required ? <span className="text-rose-700"> *</span> : null}
       </span>
-      {hint ? <span className="mt-0.5 block text-xs leading-5 text-slate-500">{hint}</span> : null}
+      {hint ? <span className={fieldHintClass}>{hint}</span> : null}
       <input
         autoComplete={autoComplete}
         className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-950 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"
@@ -191,7 +212,7 @@ function ConnectionProgress({
 }) {
   return (
     <div aria-busy={loading} className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={detailRowClass}>
         <div>
           <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-800">Connection status</p>
           <h3 className="mt-2 text-xl font-black text-slate-950">Provider connection progress</h3>
@@ -217,7 +238,7 @@ function ConnectionProgress({
         <ol aria-label="Provider connections" className="mt-5 grid gap-3">
           {entries.map((entry) => (
             <li className={`rounded-xl border bg-white p-4 ${entry.ownerActionRequired ? 'border-amber-400 shadow-sm' : 'border-emerald-200'}`} key={entry.invitationId}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className={detailRowClass}>
                 <div>
                   <strong className="text-base text-slate-950">{entry.providerName}</strong>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{entry.statusLabel}</p>
@@ -228,8 +249,8 @@ function ConnectionProgress({
               </div>
               {entry.responseLabel ? <p className="mt-3 text-sm leading-6 text-slate-700">{entry.responseLabel}</p> : null}
               <dl className="mt-4 grid gap-2 border-t border-slate-200 pt-3 text-xs sm:grid-cols-2">
-                <div><dt className="font-bold uppercase tracking-wide text-slate-500">Safe next step</dt><dd className="mt-1 font-semibold text-slate-800">{connectionNextActionLabel(entry.nextAction)}</dd></div>
-                <div><dt className="font-bold uppercase tracking-wide text-slate-500">Invitation access</dt><dd className="mt-1 font-semibold text-slate-800">{entry.progressStage === 'relationship_activated' ? 'Provider relationship active' : entry.progressStage === 'assessment_access_approved' ? 'Owner-approved assessment details' : entry.progressStage === 'assessment_access_ended' ? 'Assessment access ended' : entry.progressStage === 'contact_closed' || entry.progressStage === 'withdrawn' || entry.progressStage === 'expired' || entry.progressStage === 'declined' ? 'Closed' : 'Limited details only'}</dd></div>
+                <div><dt className={mutedMetaClass}>Safe next step</dt><dd className={detailValueClass}>{connectionNextActionLabel(entry.nextAction)}</dd></div>
+                <div><dt className={mutedMetaClass}>Invitation access</dt><dd className={detailValueClass}>{entry.progressStage === 'relationship_activated' ? 'Provider relationship active' : entry.progressStage === 'assessment_access_approved' ? 'Owner-approved assessment details' : entry.progressStage === 'assessment_access_ended' ? 'Assessment access ended' : entry.progressStage === 'contact_closed' || entry.progressStage === 'withdrawn' || entry.progressStage === 'expired' || entry.progressStage === 'declined' ? 'Closed' : 'Limited details only'}</dd></div>
               </dl>
               {entry.progressStage === 'disclosure_decision' ? <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Nothing new is shared yet.</strong> Provider interest is not a proposal, selection, crew assignment, or permission to start work.</p> : null}
             </li>
@@ -717,8 +738,8 @@ export function YardOwnerAcquisitionPage() {
             </div>
           ) : activeStep === 0 ? (
             <form className="mt-7" onSubmit={(event) => void submitWorkspace(event)}>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Step 1 of 4</p>
-              <h2 className="mt-2 text-2xl font-black outline-none focus-visible:ring-4 focus-visible:ring-emerald-200" id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Create your private profile</h2>
+              <p className={stepLabelClass}>Step 1 of 4</p>
+              <h2 className={stepHeadingClass} id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Create your private profile</h2>
               <p className="mt-2 max-w-2xl leading-7 text-slate-600">
                 Your email is verified as <strong className="text-slate-800">{auth.verifiedEmail}</strong>. A provider will see your name only after you approve a connection.
               </p>
@@ -731,19 +752,19 @@ export function YardOwnerAcquisitionPage() {
                 required
                 value={profileName}
               />
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className={sectionActionsClass}>
                 <button className="min-h-12 rounded-xl bg-emerald-800 px-6 font-black text-white shadow-sm hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60" disabled={saving} type="submit">
                   {saving ? 'Saving…' : workspace ? 'Save changes and continue' : 'Save and add my property'}
                 </button>
-                {workspace ? <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" onClick={() => navigateToStep(1)} type="button">Cancel</button> : null}
+                {workspace ? <button className={backButtonClass} onClick={() => navigateToStep(1)} type="button">Cancel</button> : null}
               </div>
             </form>
           ) : (
             <div className="mt-7">
-              {activeStep === 1 ? <div className="flex flex-wrap items-start justify-between gap-4">
+              {activeStep === 1 ? <div className={headingRowClass}>
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Step 2 of 4</p>
-                  <h2 className="mt-2 text-2xl font-black outline-none focus-visible:ring-4 focus-visible:ring-emerald-200" id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Your properties</h2>
+                  <p className={stepLabelClass}>Step 2 of 4</p>
+                  <h2 className={stepHeadingClass} id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Your properties</h2>
                   <p className="mt-2 text-sm text-slate-600">Private to {workspace?.displayName ?? 'you'} until a provider connection is approved.</p>
                 </div>
                 {properties.length > 0 && !showPropertyForm ? (
@@ -786,23 +807,23 @@ export function YardOwnerAcquisitionPage() {
                   </div>
                   <fieldset className="mt-6 grid gap-3">
                     <legend className="text-sm font-black text-slate-800">Confirm before saving</legend>
-                    <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+                    <label className={stackedOptionClass}>
                       <input checked={addressConfirmed} className="mt-1 h-5 w-5 accent-emerald-700" onChange={(event) => setAddressConfirmed(event.target.checked)} type="checkbox" />
                       <span className="text-sm leading-6"><strong>I reviewed this address and it is correct.</strong> Editing an address field will require confirmation again.</span>
                     </label>
-                    <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+                    <label className={stackedOptionClass}>
                       <input checked={authorityAttested} className="mt-1 h-5 w-5 accent-emerald-700" onChange={(event) => setAuthorityAttested(event.target.checked)} type="checkbox" />
                       <span className="text-sm leading-6"><strong>I am authorized to request yard care for this property.</strong></span>
                     </label>
                   </fieldset>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <button className="min-h-12 rounded-xl bg-emerald-800 px-6 font-black text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60" disabled={saving} type="submit">
+                  <div className={sectionActionsClass}>
+                    <button className={saveButtonClass} disabled={saving} type="submit">
                       {saving ? 'Saving property…' : 'Save private property'}
                     </button>
                     {properties.length > 0 ? (
-                      <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" onClick={() => setShowPropertyForm(false)} type="button">Cancel</button>
+                      <button className={backButtonClass} onClick={() => setShowPropertyForm(false)} type="button">Cancel</button>
                     ) : null}
-                    <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" onClick={() => navigateToStep(0)} type="button">Back to your details</button>
+                    <button className={backButtonClass} onClick={() => navigateToStep(0)} type="button">Back to your details</button>
                   </div>
                 </form>
               ) : (activeStep === 2 || activeStep === 3) && selectedPropertyId ? (
@@ -815,36 +836,36 @@ export function YardOwnerAcquisitionPage() {
                   ) : (
                     <>
                       {activeStep === 2 ? <>
-                      <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className={headingRowClass}>
                         <div>
-                          <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Step 3 of 4</p>
-                          <h2 className="mt-2 text-2xl font-black outline-none focus-visible:ring-4 focus-visible:ring-emerald-200" id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Describe the yard and the care you want</h2>
-                          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">This is your starting brief—not a measurement, diagnosis, price, work order, or provider instruction.</p>
+                          <p className={stepLabelClass}>Step 3 of 4</p>
+                          <h2 className={stepHeadingClass} id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Describe the yard and the care you want</h2>
+                          <p className={stepDescriptionClass}>This is your starting brief—not a measurement, diagnosis, price, work order, or provider instruction.</p>
                         </div>
                         {yardBrief ? <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black uppercase tracking-wide text-emerald-800">Version {yardBrief.version} · {yardBrief.status}</span> : null}
                       </div>
                       <fieldset className="mt-6">
-                        <legend className="text-sm font-black text-slate-900">Which areas need care?</legend>
+                        <legend className={sectionHeadingClass}>Which areas need care?</legend>
                         <p className="mt-1 text-xs leading-5 text-slate-500">Choose all that apply. A provider still confirms the actual scope.</p>
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                          {yardAreaOptions.map((option) => <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50" key={option}><input checked={yardBriefDraft.yardAreas.includes(option)} className="h-5 w-5 accent-emerald-700" onChange={() => toggleBriefValue('yardAreas', option)} type="checkbox" /><span className="text-sm font-semibold">{option}</span></label>)}
+                          {yardAreaOptions.map((option) => <label className={inlineOptionClass} key={option}><input checked={yardBriefDraft.yardAreas.includes(option)} className="h-5 w-5 accent-emerald-700" onChange={() => toggleBriefValue('yardAreas', option)} type="checkbox" /><span className="text-sm font-semibold">{option}</span></label>)}
                         </div>
                       </fieldset>
                       <fieldset className="mt-6">
-                        <legend className="text-sm font-black text-slate-900">What would you like help with?</legend>
+                        <legend className={sectionHeadingClass}>What would you like help with?</legend>
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                          {careGoalOptions.map((option) => <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50" key={option}><input checked={yardBriefDraft.careGoals.includes(option)} className="h-5 w-5 accent-emerald-700" onChange={() => toggleBriefValue('careGoals', option)} type="checkbox" /><span className="text-sm font-semibold">{option}</span></label>)}
+                          {careGoalOptions.map((option) => <label className={inlineOptionClass} key={option}><input checked={yardBriefDraft.careGoals.includes(option)} className="h-5 w-5 accent-emerald-700" onChange={() => toggleBriefValue('careGoals', option)} type="checkbox" /><span className="text-sm font-semibold">{option}</span></label>)}
                         </div>
                       </fieldset>
                       <div className="mt-6 grid gap-5">
-                        <label className="block" htmlFor={inputId('cadence')}><span className="text-sm font-bold text-slate-800">Preferred care cadence</span><select className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base focus:border-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100" id={inputId('cadence')} onChange={(event) => setYardBriefDraft((current) => ({ ...current, cadencePreference: event.target.value as OwnerYardBrief['cadencePreference'] }))} value={yardBriefDraft.cadencePreference}><option value="provider_recommendation">I’d like a provider recommendation</option><option value="one_time">One-time care</option><option value="weekly">Weekly</option><option value="every_two_weeks">Every two weeks</option><option value="monthly">Monthly</option></select></label>
-                        <label className="block" htmlFor={inputId('considerations')}><span className="text-sm font-bold text-slate-800">Access, pets, concerns, or priorities</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">Optional. Do not include alarm codes or other secrets.</span><textarea className="mt-2 min-h-32 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base focus:border-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100" id={inputId('considerations')} maxLength={1500} onChange={(event) => setYardBriefDraft((current) => ({ ...current, considerations: event.target.value }))} value={yardBriefDraft.considerations} /></label>
+                        <label className="block" htmlFor={inputId('cadence')}><span className={fieldLabelClass}>Preferred care cadence</span><select className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base focus:border-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100" id={inputId('cadence')} onChange={(event) => setYardBriefDraft((current) => ({ ...current, cadencePreference: event.target.value as OwnerYardBrief['cadencePreference'] }))} value={yardBriefDraft.cadencePreference}><option value="provider_recommendation">I’d like a provider recommendation</option><option value="one_time">One-time care</option><option value="weekly">Weekly</option><option value="every_two_weeks">Every two weeks</option><option value="monthly">Monthly</option></select></label>
+                        <label className="block" htmlFor={inputId('considerations')}><span className={fieldLabelClass}>Access, pets, concerns, or priorities</span><span className={fieldHintClass}>Optional. Do not include alarm codes or other secrets.</span><textarea className="mt-2 min-h-32 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base focus:border-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100" id={inputId('considerations')} maxLength={1500} onChange={(event) => setYardBriefDraft((current) => ({ ...current, considerations: event.target.value }))} value={yardBriefDraft.considerations} /></label>
                       </div>
                       <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950"><strong className="block">Private until you approve a provider</strong>The exact address and this brief remain in your owner workspace. Saving does not request service or share anything.</div>
-                      <div className="mt-6 flex flex-wrap gap-3">
-                        <button className="min-h-12 rounded-xl bg-emerald-800 px-6 font-black text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => void saveBrief('ready')} type="button">{saving ? 'Saving…' : 'Save ready brief'}</button>
+                      <div className={sectionActionsClass}>
+                        <button className={saveButtonClass} disabled={saving} onClick={() => void saveBrief('ready')} type="button">{saving ? 'Saving…' : 'Save ready brief'}</button>
                         <button className="min-h-12 rounded-xl border border-slate-300 px-5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60" disabled={saving} onClick={() => void saveBrief('draft')} type="button">Save private draft</button>
-                        <button className="min-h-12 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100" disabled={saving || mediaSaving} onClick={() => navigateToStep(1)} type="button">{yardBrief?.status === 'ready' ? 'Finish for now — back to properties' : 'Back to properties'}</button>
+                        <button className={backButtonClass} disabled={saving || mediaSaving} onClick={() => navigateToStep(1)} type="button">{yardBrief?.status === 'ready' ? 'Finish for now — back to properties' : 'Back to properties'}</button>
                       </div>
                       {yardBrief?.status === 'ready' ? (
                         <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -857,13 +878,13 @@ export function YardOwnerAcquisitionPage() {
                           aria-labelledby={inputId('photo-title')}
                           className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5"
                         >
-                          <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-800">
+                          <p className={photoEyebrowClass}>
                             Optional photographs
                           </p>
                           <h4 className="mt-2 text-xl font-black text-slate-900" id={inputId('photo-title')}>
                             Add useful views without diagnosing the yard
                           </h4>
-                          <p className="mt-1 text-sm leading-6 text-slate-700">
+                          <p className={detailDescriptionClass}>
                             Photos stay private with this property. They are optional, and you will review them
                             again before sharing with any provider.
                           </p>
@@ -909,7 +930,7 @@ export function YardOwnerAcquisitionPage() {
                                         </div>
                                       )}
                                       <div className="min-w-0">
-                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className={detailRowClass}>
                                           <div className="min-w-0">
                                             <strong className="block">{shot?.label ?? 'Yard photograph'}</strong>
                                             <span className="mt-1 block break-all text-xs text-slate-500">{media.fileName}</span>
@@ -920,7 +941,7 @@ export function YardOwnerAcquisitionPage() {
                                           <div className="flex flex-wrap gap-2">
                                             {media.status === 'ready' && yardBrief?.status === 'ready' ? (
                                               <button
-                                                className="min-h-11 rounded-lg border border-emerald-800 px-3 text-xs font-bold text-emerald-900"
+                                                className={photoActionClass}
                                                 onClick={() => {
                                                   setShotType(media.shotType);
                                                   setReplacesMediaId(media.mediaId);
@@ -934,7 +955,7 @@ export function YardOwnerAcquisitionPage() {
                                             ) : null}
                                             {media.status === 'processing' ? (
                                               <button
-                                                className="min-h-11 rounded-lg border border-emerald-800 px-3 text-xs font-bold text-emerald-900"
+                                                className={photoActionClass}
                                                 disabled={mediaSaving}
                                                 onClick={() => void retryMedia(media.mediaId)}
                                                 type="button"
@@ -957,7 +978,7 @@ export function YardOwnerAcquisitionPage() {
                                             The upload did not finish. Delete this entry and add the photo again when ready.
                                           </p>
                                         ) : media.status === 'processing' ? (
-                                          <p className="mt-3 text-xs leading-5 text-slate-600">
+                                          <p className={photoNoteClass}>
                                             {APP_DISPLAY_NAME} is checking the image and preparing a private preview. It is not
                                             available for sharing.
                                           </p>
@@ -967,7 +988,7 @@ export function YardOwnerAcquisitionPage() {
                                             choose another photograph.
                                           </p>
                                         ) : media.status === 'replaced' ? (
-                                          <p className="mt-3 text-xs leading-5 text-slate-600">
+                                          <p className={photoNoteClass}>
                                             This older photo is no longer active. Delete it when you no longer need it.
                                           </p>
                                         ) : null}
@@ -991,7 +1012,7 @@ export function YardOwnerAcquisitionPage() {
                           ) : (
                             <><div className="mt-5 grid gap-4 rounded-xl bg-white p-4 sm:grid-cols-2">
                             <label className="block" htmlFor={inputId('shot-type')}>
-                              <span className="text-sm font-bold text-slate-800">Guided view</span>
+                              <span className={fieldLabelClass}>Guided view</span>
                               <select
                                 className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base"
                                 id={inputId('shot-type')}
@@ -1010,7 +1031,7 @@ export function YardOwnerAcquisitionPage() {
                               </span>
                             </label>
                             <label className="block" htmlFor={inputId('photo-file')}>
-                              <span className="text-sm font-bold text-slate-800">Choose photograph</span>
+                              <span className={fieldLabelClass}>Choose photograph</span>
                               <input
                                 accept="image/jpeg,image/png,image/gif,image/webp"
                                 className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:px-3 file:py-2 file:font-bold file:text-emerald-900"
@@ -1066,9 +1087,9 @@ export function YardOwnerAcquisitionPage() {
                         </section>
                       ) : null}
                       </> : <>
-                      <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Optional next step</p>
-                      <h2 className="mt-2 text-2xl font-black outline-none focus-visible:ring-4 focus-visible:ring-emerald-200" id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Connect care</h2>
-                      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">When you are ready, invite a yard-care company you know. You can keep using your private yard brief without connecting a company.</p>
+                      <p className={stepLabelClass}>Optional next step</p>
+                      <h2 className={stepHeadingClass} id={stepHeadingId} ref={stepHeadingRef} tabIndex={-1}>Connect care</h2>
+                      <p className={stepDescriptionClass}>When you are ready, invite a yard-care company you know. You can keep using your private yard brief without connecting a company.</p>
                       <button className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-slate-100" onClick={() => navigateToStep(2)} type="button">
                         ← Back to yard brief
                       </button>
@@ -1101,9 +1122,9 @@ export function YardOwnerAcquisitionPage() {
                 </div>
               ) : properties.length > 0 ? (
                 <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-800">Next step</p>
+                  <p className={photoEyebrowClass}>Next step</p>
                   <h3 className="mt-2 font-black text-slate-900">Build the private yard brief</h3>
-                  <p className="mt-1 text-sm leading-6 text-slate-700">Choose a saved property to describe its areas, goals, cadence, and considerations. Nothing is shared with a provider.</p>
+                  <p className={detailDescriptionClass}>Choose a saved property to describe its areas, goals, cadence, and considerations. Nothing is shared with a provider.</p>
                 </div>
               ) : null}
             </div>
