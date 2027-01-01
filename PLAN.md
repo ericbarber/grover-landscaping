@@ -14,6 +14,10 @@ The next OF-04 candidate separates optional photograph-list failures from succes
 
 A draft owner-first PR and [staging/QA runbook](docs/yard-owner-staging-qa.md) establish a separate loopback-only synthetic review stack. CI runs an exact candidate-image staging smoke using an isolated PostgreSQL database and saves synthetic owner browser screenshots. The first PR run passed frontend type checking and tests but exceeded the total distribution budget by 629 bytes. Shared owner-screen class literals are consolidated without changing styling or the budget. This is configuration and test coverage pending CI evidence, not a provisioned hosted staging environment or production approval.
 
+## Property Intelligence — initial owner dashboard
+
+See [Property Intelligence](docs/property-intelligence.md). Initial candidate adds owner-confirmed property card status, opt-in US Google address validation and on-demand aerial map reference with separate disabled-by-default runtime keys. Existing owner privacy and confirmation remain authoritative; no real provider calls or image storage are enabled. CI and live provider assurance remain pending.
+
 ## December 29 website integration
 
 The combined site keeps the December 3 design baseline and the current

@@ -30,6 +30,8 @@ services:
       NOTIFICATION_DISPATCH_MODE: disabled
       PHOTO_STORAGE_MODE: local
       PHOTO_PROCESSING_WORKER_MODE: disabled
+      GOOGLE_ADDRESS_VALIDATION_API_KEY: ${GOOGLE_ADDRESS_VALIDATION_API_KEY:-}
+      GOOGLE_MAPS_EMBED_API_KEY: ${GOOGLE_MAPS_EMBED_API_KEY:-}
       RUST_LOG: yardfolio_api=info,tower_http=warn
     ports:
       - "127.0.0.1:8445:10000"

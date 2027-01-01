@@ -7,6 +7,8 @@ test.beforeEach(async ({ page }) => {
 
 test('a verified owner creates a private profile and reconfirms a changed address', async ({ page }, testInfo) => {
   const captureReview = async (name: string) => page.screenshot({ path: testInfo.outputPath(`qa-${name}.png`), animations: 'disabled' });
+  let addressChecks = 0;
+  let aerialRequests = 0;
   let yardBriefVersion = 0;
   let latestBrief: Record<string, unknown> | undefined;
   let mediaVersion = 0;
@@ -85,6 +87,19 @@ test('a verified owner creates a private profile and reconfirms a changed addres
       }),
     });
   });
+  await page.route('**/owner-properties/address-validation', async (route) => {
+    addressChecks += 1;
+    const address = route.request().postDataJSON();
+    expect(address.address_line_1).toBe('123 Oak Street');
+    await route.fulfill({ json: { status: 'matched', suggested_address: '123 Oak Street, Phoenix, AZ 85004' } });
+  });
+  await page.route('**/owner-properties/owner_property_1/aerial-reference', async (route) => {
+    aerialRequests += 1;
+    await route.fulfill({ json: { status: 'available', embed_url: 'https://www.google.com/maps/embed/v1/place?key=mock-key&q=synthetic&maptype=satellite' } });
+  });
+  await page.route('https://www.google.com/maps/embed/v1/place?**', (route) => route.fulfill({
+    contentType: 'text/html', body: '<title>Synthetic map reference</title><p>Mock satellite reference</p>',
+  }));
   await page.route('**/owner-properties/owner_property_1/yard-brief', async (route) => {
     if (route.request().method() === 'GET') {
       if (latestBrief) {
@@ -284,10 +299,15 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await page.getByLabel('City').fill('Phoenix');
   await page.getByLabel('State or region').fill('AZ');
   await page.getByLabel('ZIP or postal code').fill('85004');
+  expect(addressChecks).toBe(0);
+  await page.getByRole('button', { name: 'Check address' }).click();
+  await expect(page.getByText('Google found a matching address. Confirm it before saving.')).toBeVisible();
+  expect(addressChecks).toBe(1);
   const addressConfirmation = page.getByLabel('I reviewed this address and it is correct. Editing an address field will require confirmation again.');
   await addressConfirmation.check();
   await page.getByLabel('Street address').fill('125 Oak Street');
   await expect(addressConfirmation).not.toBeChecked();
+  await expect(page.getByText('Google found a matching address. Confirm it before saving.')).not.toBeVisible();
   await addressConfirmation.check();
   await page.getByLabel('I am authorized to request yard care for this property.').check();
   await captureReview('property-registration');
@@ -295,7 +315,13 @@ test('a verified owner creates a private profile and reconfirms a changed addres
 
   await expect(page.getByText('Home is saved privately. No provider can see it yet.')).toBeVisible();
   await expect(page.getByText('125 Oak Street')).toBeVisible();
-  await expect(page.getByText('Private draft')).toBeVisible();
+  await expect(page.getByText('Address confirmed', { exact: true })).toBeVisible();
+  expect(aerialRequests).toBe(0);
+  await page.getByRole('button', { name: 'View aerial reference (Google Maps)' }).click();
+  await expect(page.locator('iframe[title="Google Maps satellite reference"]')).toBeVisible();
+  expect(aerialRequests).toBe(1);
+  await page.getByRole('button', { name: 'Close aerial reference' }).click();
+  await expect(page.locator('iframe[title="Google Maps satellite reference"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Your details, complete' }).click();
   await expect(page.getByRole('heading', { name: 'Create your private profile' })).toBeFocused();
   await page.getByLabel('Your name').fill('Morgan Reyes-Smith');

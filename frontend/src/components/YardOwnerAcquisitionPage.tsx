@@ -1,4 +1,5 @@
 import { VisitTaskRequests } from './VisitTaskRequests';
+import { PropertyAddressReview, PropertyAerialReference } from './PropertyIntelligencePanels';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiRequestError, isApiErrorCode } from '../api/apiError';
 import {
@@ -780,13 +781,14 @@ export function YardOwnerAcquisitionPage() {
                     <li className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4" key={item.propertyId}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <strong>{item.displayName}</strong>
-                        <span className="rounded-full bg-white px-3 py-1 text-xs font-black uppercase tracking-wide text-emerald-800">Private draft</span>
+                        <span className="rounded-full bg-white px-3 py-1 text-xs font-black uppercase tracking-wide text-emerald-800">{item.addressStatus === 'owner_confirmed' ? 'Address confirmed' : 'Address needs review'}</span>
                       </div>
                       <p className="mt-2 text-sm text-slate-700">{item.addressLine1}{item.addressLine2 ? `, ${item.addressLine2}` : ''}</p>
                       <p className="text-sm text-slate-600">{item.city}, {item.region} {item.postalCode}</p>
                       <button className="mt-3 min-h-11 rounded-xl border border-emerald-800 px-4 text-sm font-bold text-emerald-900 hover:bg-white" onClick={() => void openYardBrief(item.propertyId)} type="button">
                         Build or review yard brief
                       </button>
+                      <PropertyAerialReference key={item.version} property={item} />
                     </li>
                   ))}
                 </ul>
@@ -805,6 +807,10 @@ export function YardOwnerAcquisitionPage() {
                     <Field autoComplete="postal-code" id={inputId('postal')} label="ZIP or postal code" onChange={(value) => changeAddressField('postalCode', value)} required value={property.postalCode} />
                     <Field id={inputId('area')} label="General area" hint="Optional, for example Central Phoenix" onChange={(value) => setProperty((current) => ({ ...current, coarseArea: value }))} value={property.coarseArea ?? ''} />
                   </div>
+                  <PropertyAddressReview
+                    key={JSON.stringify([property.addressLine1, property.addressLine2, property.city, property.region, property.postalCode])}
+                    address={{ ...property, addressConfirmed, authorityAttested }}
+                  />
                   <fieldset className="mt-6 grid gap-3">
                     <legend className="text-sm font-black text-slate-800">Confirm before saving</legend>
                     <label className={stackedOptionClass}>
