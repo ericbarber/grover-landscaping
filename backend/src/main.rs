@@ -1,5 +1,6 @@
 mod inbox;
 mod phone_push;
+mod property_intelligence;
 use axum::{
     extract::{Extension, MatchedPath, Path, Query, State},
     http::{
@@ -858,6 +859,14 @@ fn app_with_runtime(
         .route(
             "/owner-properties",
             get(list_owner_properties).post(create_owner_property),
+        )
+        .route(
+            "/owner-properties/address-validation",
+            post(property_intelligence::validate_address),
+        )
+        .route(
+            "/owner-properties/{property_id}/aerial-reference",
+            get(property_intelligence::aerial_reference),
         )
         .route("/owner-properties/{property_id}/task-requests",get(owner_task_requests).post(new_owner_task_request))
         .route("/jobs/{id}/task-requests",get(crew_task_requests))

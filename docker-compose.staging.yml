@@ -1,0 +1,44 @@
+# Loopback-only synthetic QA stack. Never expose this local-review service publicly.
+name: grover-staging
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: yardfolio_staging
+      POSTGRES_USER: yardfolio_staging
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD:?Set a fresh hex-only staging database password}
+    volumes:
+      - staging-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "yardfolio_staging", "-d", "yardfolio_staging"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: ${STAGING_IMAGE:-yardfolio:staging}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: local
+      AUTH_MODE: local_review
+      PORT: "10000"
+      FRONTEND_DIST_DIR: /app/frontend
+      DATABASE_URL: postgres://yardfolio_staging:${STAGING_DB_PASSWORD:?Set a fresh hex-only staging database password}@postgres:5432/yardfolio_staging
+      PUBLIC_APP_URL: http://127.0.0.1:8445
+      NOTIFICATION_DISPATCH_MODE: disabled
+      PHOTO_STORAGE_MODE: local
+      PHOTO_PROCESSING_WORKER_MODE: disabled
+      PROPERTY_INTELLIGENCE_LIVE_ENABLED: ${PROPERTY_INTELLIGENCE_LIVE_ENABLED:-0}
+      GOOGLE_ADDRESS_VALIDATION_API_KEY: ${GOOGLE_ADDRESS_VALIDATION_API_KEY:-}
+      GOOGLE_MAPS_EMBED_API_KEY: ${GOOGLE_MAPS_EMBED_API_KEY:-}
+      RUST_LOG: yardfolio_api=info,tower_http=warn
+    ports:
+      - "127.0.0.1:8445:10000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  staging-data:

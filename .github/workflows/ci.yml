@@ -247,6 +247,15 @@ jobs:
           npm run test:e2e:cross-browser
         working-directory: frontend
 
+      - name: Preserve synthetic yard owner review screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: yard-owner-review-screenshots
+          path: /tmp/yardfolio-playwright-results/**/qa-*.png
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Verify workspace permissions and customer workflows
         run: npm run test:e2e:workspaces
         working-directory: frontend
@@ -294,6 +303,41 @@ jobs:
           tags: yardfolio:ci
           cache-from: type=gha,scope=production-image
           cache-to: type=gha,mode=max,scope=production-image
+
+      - name: Use Node.js for candidate property dashboard review
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install candidate browser review dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Smoke isolated staging stack using candidate image
+        shell: bash
+        run: |
+          export STAGING_IMAGE=yardfolio:ci
+          export PROPERTY_INTELLIGENCE_LIVE_ENABLED=0
+          unset GOOGLE_ADDRESS_VALIDATION_API_KEY GOOGLE_MAPS_EMBED_API_KEY
+          export STAGING_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$STAGING_DB_PASSWORD"
+          trap 'docker compose -p grover-staging-ci -f docker-compose.staging.yml down --volumes' EXIT
+          docker compose -p grover-staging-ci -f docker-compose.staging.yml up -d --no-build
+          bash scripts/verify-staging.sh
+          GROVER_SYNTHETIC_STAGING_QA=1 node frontend/scripts/property-intelligence-staging.mjs
+
+      - name: Preserve real staging property dashboard screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: property-intelligence-staging-dashboard
+          path: /tmp/yardfolio-property-staging/*.png
+          if-no-files-found: warn
+          retention-days: 7
 
   terraform:
     name: Terraform checks

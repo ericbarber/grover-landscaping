@@ -5,9 +5,14 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/health/ready', (route) => route.fulfill({ json: { status: 'ok' } }));
 });
 
-test('a verified owner creates a private profile and reconfirms a changed address', async ({ page }) => {
+test('a verified owner creates a private profile and reconfirms a changed address', async ({ page }, testInfo) => {
+  const captureReview = async (name: string) => page.screenshot({ path: testInfo.outputPath(`qa-${name}.png`), animations: 'disabled' });
+  let addressChecks = 0;
+  let aerialRequests = 0;
   let yardBriefVersion = 0;
+  let latestBrief: Record<string, unknown> | undefined;
   let mediaVersion = 0;
+  let photoListUnavailable = true;
   let connectionProgressRequests = 0;
   let invitationPersisted = false;
   const invitationRequestKeys: string[] = [];
@@ -82,8 +87,25 @@ test('a verified owner creates a private profile and reconfirms a changed addres
       }),
     });
   });
+  await page.route('**/owner-properties/address-validation', async (route) => {
+    addressChecks += 1;
+    const address = route.request().postDataJSON();
+    expect(address.address_line_1).toBe('123 Oak Street');
+    await route.fulfill({ json: { status: 'matched', suggested_address: '123 Oak Street, Phoenix, AZ 85004' } });
+  });
+  await page.route('**/owner-properties/owner_property_1/aerial-reference', async (route) => {
+    aerialRequests += 1;
+    await route.fulfill({ json: { status: 'available', embed_url: 'https://www.google.com/maps/embed/v1/place?key=mock-key&q=synthetic&maptype=satellite' } });
+  });
+  await page.route('https://www.google.com/maps/embed/v1/place?**', (route) => route.fulfill({
+    contentType: 'text/html', body: '<title>Synthetic map reference</title><p>Mock satellite reference</p>',
+  }));
   await page.route('**/owner-properties/owner_property_1/yard-brief', async (route) => {
     if (route.request().method() === 'GET') {
+      if (latestBrief) {
+        await route.fulfill({ json: latestBrief });
+        return;
+      }
       await route.fulfill({
         status: 404,
         contentType: 'application/json',
@@ -96,9 +118,7 @@ test('a verified owner creates a private profile and reconfirms a changed addres
     }
     const request = route.request().postDataJSON();
     yardBriefVersion += 1;
-    await route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({
+    latestBrief = {
         brief_id: `owner_brief_${yardBriefVersion}`,
         owner_user_id: 'local-development-user',
         property_id: 'owner_property_1',
@@ -110,11 +130,16 @@ test('a verified owner creates a private profile and reconfirms a changed addres
         considerations: request.considerations,
         author_source: 'yard_owner',
         persisted: true,
-      }),
-    });
+    };
+    await route.fulfill({ json: latestBrief });
   });
   await page.route('**/owner-properties/owner_property_1/intake-media', async (route) => {
     if (route.request().method() === 'GET') {
+      if (photoListUnavailable) {
+        photoListUnavailable = false;
+        await route.fulfill({ status: 503, json: { error: 'unavailable', message: 'Photograph list temporarily unavailable.' } });
+        return;
+      }
       await route.fulfill({ contentType: 'application/json', body: JSON.stringify(mediaRecords) });
       return;
     }
@@ -274,17 +299,29 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await page.getByLabel('City').fill('Phoenix');
   await page.getByLabel('State or region').fill('AZ');
   await page.getByLabel('ZIP or postal code').fill('85004');
+  expect(addressChecks).toBe(0);
+  await page.getByRole('button', { name: 'Check address' }).click();
+  await expect(page.getByText('Google found a matching address. Confirm it before saving.')).toBeVisible();
+  expect(addressChecks).toBe(1);
   const addressConfirmation = page.getByLabel('I reviewed this address and it is correct. Editing an address field will require confirmation again.');
   await addressConfirmation.check();
   await page.getByLabel('Street address').fill('125 Oak Street');
   await expect(addressConfirmation).not.toBeChecked();
+  await expect(page.getByText('Google found a matching address. Confirm it before saving.')).not.toBeVisible();
   await addressConfirmation.check();
   await page.getByLabel('I am authorized to request yard care for this property.').check();
+  await captureReview('property-registration');
   await page.getByRole('button', { name: 'Save private property' }).click();
 
   await expect(page.getByText('Home is saved privately. No provider can see it yet.')).toBeVisible();
   await expect(page.getByText('125 Oak Street')).toBeVisible();
-  await expect(page.getByText('Private draft')).toBeVisible();
+  await expect(page.getByText('Address confirmed', { exact: true })).toBeVisible();
+  expect(aerialRequests).toBe(0);
+  await page.getByRole('button', { name: 'View aerial reference (Google Maps)' }).click();
+  await expect(page.locator('iframe[title="Google Maps satellite reference"]')).toBeVisible();
+  expect(aerialRequests).toBe(1);
+  await page.getByRole('button', { name: 'Close aerial reference' }).click();
+  await expect(page.locator('iframe[title="Google Maps satellite reference"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Your details, complete' }).click();
   await expect(page.getByRole('heading', { name: 'Create your private profile' })).toBeFocused();
   await page.getByLabel('Your name').fill('Morgan Reyes-Smith');
@@ -312,6 +349,23 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await page.getByRole('button', { name: 'Save ready brief' }).click();
   await expect(page.getByText('Yard brief version 2 is ready and still private.')).toBeVisible();
   await expect(page.getByText('Version 2 · ready')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Private photographs could not be loaded. Your saved yard brief is unchanged.');
+  await expect(page.getByText('No photographs added. Your ready yard brief is complete without them.')).not.toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add private photograph' })).not.toBeVisible();
+  await captureReview('saved-brief-photo-unavailable');
+  await page.getByRole('button', { name: 'Retry photographs' }).click();
+  await expect(page.getByText('No photographs added. Your ready yard brief is complete without them.')).toBeVisible();
+  expect(yardBriefVersion).toBe(2);
+  await captureReview('saved-brief-photo-recovered');
+  await expect(page.getByText('Your saved yard brief is available whenever you return. Photographs and connecting a care company are optional.')).toBeVisible();
+  await page.getByRole('button', { name: 'Finish for now — back to properties' }).click();
+  await expect(page.getByRole('heading', { name: 'Your properties' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Connect care' })).not.toBeVisible();
+  expect(invitationRequestKeys).toHaveLength(0);
+  await captureReview('independent-owner-properties');
+  await page.getByRole('button', { name: 'Yard brief, complete' }).click();
+  await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).toBeFocused();
+  await expect(page.getByText('Version 2 · ready')).toBeVisible();
   await expect(page.getByText('This is your starting brief—not a measurement, diagnosis, price, work order, or provider instruction.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add useful views without diagnosing the yard' })).toBeVisible();
   await page.getByRole('button', { name: 'Connect care', exact: true }).click();
@@ -319,6 +373,7 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await expect(page.getByRole('region', { name: 'Connect care' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Provider connection progress' })).toBeVisible();
   await expect(page.getByText('No provider connection has started.')).toBeVisible();
+  await captureReview('optional-provider-connection');
   const refreshProgress = page.getByRole('button', { name: 'Refresh progress' });
   await refreshProgress.focus();
   await refreshProgress.click();
@@ -390,7 +445,7 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await expect(page.getByText('The private photograph was deleted.')).toBeVisible();
   await expect(page.getByText('front-yard.jpg')).not.toBeVisible();
   await page.getByRole('button', { name: 'Continue to connect care' }).click();
-  await expect(page.getByText('Private intake is complete. No provider connection or sharing has started.')).toBeVisible();
+  await expect(page.getByText('Your saved yard brief is ready. Opening this step does not send an invitation or change sharing permissions.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Provider connection progress' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Describe the yard and the care you want' })).not.toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -398,6 +453,16 @@ test('a verified owner creates a private profile and reconfirms a changed addres
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.getByRole('heading', { name: 'You control each connection.' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // A returning owner can still access the persisted brief during a photo outage.
+  photoListUnavailable = true;
+  await page.getByRole('button', { name: 'Property, complete' }).click();
+  await page.getByRole('button', { name: 'Build or review yard brief' }).click();
+  await expect(page.getByText('Version 4 · ready')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Private photographs could not be loaded. Your saved yard brief is unchanged.');
+  await expect(page.getByRole('button', { name: 'Finish for now — back to properties' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Retry photographs' }).click();
+  await expect(page.getByText('front-yard-new.jpg')).toBeVisible();
+  expect(yardBriefVersion).toBe(4);
 });
 
 test('an owner safely retries approval and reconciles a stale revocation after lost responses', async ({ page }) => {

@@ -22,6 +22,14 @@ import { WorkspaceStatusNotice } from './WorkspaceStatus';
 import { CustomerVisitRecommendationsPanel } from './CustomerVisitRecommendationsPanel';
 import { ServiceLifecycleProgress } from './ServiceLifecycleProgress';
 
+// Reuse identical class strings to keep the distribution budget stable.
+const portalMetricClass = 'yardfolio-type-operational mt-2 text-4xl font-black text-forest';
+const portalCardClass = 'rounded-3xl border border-slate-200 bg-paper p-6 shadow-yardfolio-md';
+const portalRowClass = 'flex flex-wrap items-start justify-between gap-3';
+const portalEyebrowClass = 'text-xs font-black uppercase tracking-wide text-emerald-800';
+const portalHeadingClass = 'mt-2 font-display text-4xl font-black text-forest';
+const portalSubheadingClass = 'mt-2 font-display text-3xl font-black text-forest';
+
 type PortalDestination = 'home' | 'visits' | 'proof' | 'account';
 
 const destinations: Array<{ id: PortalDestination; label: string }> = [
@@ -209,7 +217,7 @@ export function CustomerVisitQuestions({ visit }: { visit: CustomerPortalVisitSu
 
   return (
     <section aria-label="Visit questions" className="mt-5 rounded-2xl border border-sky-200 bg-sky-50 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={portalRowClass}>
         <div><h3 className="font-black text-forest">Visit questions</h3><p className="mt-1 text-xs leading-5 text-slate-600">Messages stay with this visit. Sending does not promise an alert or response time.</p></div>
         <button className="min-h-10 rounded-lg px-3 text-sm font-bold text-sky-900" onClick={() => setOpen(false)} type="button">Close</button>
       </div>
@@ -271,9 +279,9 @@ function CustomerDeliveredProof({ visit }: { visit: CustomerPortalVisitSummary }
 
   return (
     <section aria-label="Delivered proof detail" className="mt-4 rounded-2xl border border-emerald-200 bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={portalRowClass}>
         <div>
-          <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Delivered proof</p>
+          <p className={portalEyebrowClass}>Delivered proof</p>
           <h3 className="mt-1 font-display text-2xl font-black text-forest">{visit.serviceTitle}</h3>
         </div>
         <button className="min-h-10 rounded-lg px-3 text-sm font-bold text-emerald-900" onClick={() => setOpen(false)} type="button">Close</button>
@@ -388,9 +396,9 @@ export function YardOwnerPortalPanel({
 
   if (isLoadingVisits) {
     return (
-      <section className="rounded-3xl border border-slate-200 bg-paper p-6 shadow-yardfolio-md" aria-busy="true">
+      <section className={portalCardClass} aria-busy="true">
         <p className="yardfolio-eyebrow">My yard</p>
-        <h1 className="yardfolio-type-operational mt-2 text-4xl font-black text-forest">Loading your yard</h1>
+        <h1 className={portalMetricClass}>Loading your yard</h1>
         <p className="mt-4 text-sm font-semibold text-slate-600" role="status">Checking your protected properties and confirmed visits…</p>
       </section>
     );
@@ -418,9 +426,9 @@ export function YardOwnerPortalPanel({
           retryLabel: 'Try again',
         };
     return (
-      <section className="rounded-3xl border border-slate-200 bg-paper p-6 shadow-yardfolio-md">
+      <section className={portalCardClass}>
         <p className="yardfolio-eyebrow">My yard</p>
-        <h1 className="yardfolio-type-operational mt-2 text-4xl font-black text-forest">{copy.heading}</h1>
+        <h1 className={portalMetricClass}>{copy.heading}</h1>
         <WorkspaceStatusNotice
           className="mt-5"
           detail={copy.detail}
@@ -442,9 +450,9 @@ export function YardOwnerPortalPanel({
 
   if (!selectedProperty) {
     return (
-      <section className="rounded-3xl border border-slate-200 bg-paper p-6 shadow-yardfolio-md">
+      <section className={portalCardClass}>
         <p className="yardfolio-eyebrow">My yard</p>
-        <h1 className="mt-2 font-display text-4xl font-black text-forest">Welcome, {customerDisplayName}</h1>
+        <h1 className={portalHeadingClass}>Welcome, {customerDisplayName}</h1>
         <WorkspaceStatusNotice
           className="mt-6"
           detail="There are no confirmed visits or active property details to show yet. New confirmed care will appear here when it is available."
@@ -508,7 +516,7 @@ export function YardOwnerPortalPanel({
         {destination === 'home' ? (
           <div>
             <p className="yardfolio-eyebrow">{selectedProperty.displayName}</p>
-            <h1 className="mt-2 font-display text-4xl font-black text-forest">
+            <h1 className={portalHeadingClass}>
               Welcome back, {customerDisplayName}
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">Here is what is next for {selectedProperty.displayName}.</p>
@@ -517,10 +525,10 @@ export function YardOwnerPortalPanel({
             <div className={`mt-7 grid gap-5 ${allowsProof ? 'lg:grid-cols-[1.15fr_0.85fr]' : ''}`}>
               {nextVisit ? (
                 <article className={`rounded-2xl p-5 sm:p-6 ${serviceCardClass(nextVisit.status)}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className={portalRowClass}>
                     <div>
                       <p className="yardfolio-eyebrow">{serviceVisitEyebrow(nextVisit.status)}</p>
-                      <h2 className="mt-2 font-display text-3xl font-black text-forest">{serviceDateLabel(nextVisit.scheduledDate)}</h2>
+                      <h2 className={portalSubheadingClass}>{serviceDateLabel(nextVisit.scheduledDate)}</h2>
                       <p className="mt-1 font-black text-emerald-900">{nextVisit.arrivalWindow} · {nextVisit.serviceTitle}</p>
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-black ${serviceStatusClass(nextVisit.status)}`}>
@@ -561,7 +569,7 @@ export function YardOwnerPortalPanel({
                 <p className="yardfolio-eyebrow">Latest delivered proof</p>
                 {latestProofVisit ? (
                   <>
-                    <h2 className="mt-2 font-display text-3xl font-black text-forest">Care completed</h2>
+                    <h2 className={portalSubheadingClass}>Care completed</h2>
                     <p className="mt-2 text-sm text-slate-600">{serviceDateLabel(latestProofVisit.scheduledDate)} · {latestProofVisit.serviceTitle}</p>
                     <CustomerDeliveredProof visit={latestProofVisit} />
                   </>
@@ -576,7 +584,7 @@ export function YardOwnerPortalPanel({
         {destination === 'visits' ? (
           <div>
             <p className="yardfolio-eyebrow">{selectedProperty.displayName}</p>
-            <h1 className="yardfolio-type-operational mt-2 text-4xl font-black text-forest">Visits</h1>
+            <h1 className={portalMetricClass}>Visits</h1>
             <p className="mt-2 text-sm text-slate-600">Scheduled care and explicit customer-visible service-day updates.</p>
             <div className="mt-6 space-y-3">
               {propertyVisits.length > 0 ? propertyVisits.map((visit, index) => {
@@ -625,12 +633,12 @@ export function YardOwnerPortalPanel({
         {destination === 'proof' ? (
           <div>
             <p className="yardfolio-eyebrow">{selectedProperty.displayName}</p>
-            <h1 className="yardfolio-type-operational mt-2 text-4xl font-black text-forest">Proof</h1>
+            <h1 className={portalMetricClass}>Proof</h1>
             <p className="mt-2 text-sm text-slate-600">Delivered care records for this property.</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {proofVisits.map((visit) => (
                 <article className="rounded-2xl border border-slate-200 bg-slate-50 p-5" key={visit.id}>
-                  <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Delivered proof</p>
+                  <p className={portalEyebrowClass}>Delivered proof</p>
                   <h2 className="mt-2 font-display text-2xl font-black text-forest">{visit.serviceTitle}</h2>
                   <p className="mt-2 text-sm text-slate-600">{serviceDateLabel(visit.scheduledDate)}</p>
                   <CustomerDeliveredProof visit={visit} />
@@ -646,7 +654,7 @@ export function YardOwnerPortalPanel({
         {destination === 'account' ? (
           <div>
             <p className="yardfolio-eyebrow">Customer account</p>
-            <h1 className="yardfolio-type-operational mt-2 text-4xl font-black text-forest">Account</h1>
+            <h1 className={portalMetricClass}>Account</h1>
             <p className="mt-2 text-sm text-slate-600">Choose a connected property.</p>
             <section className="mt-6" aria-labelledby="account-properties-heading">
               <h2 className="text-lg font-black text-forest" id="account-properties-heading">Properties</h2>

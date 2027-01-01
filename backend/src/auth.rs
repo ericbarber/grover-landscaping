@@ -657,6 +657,9 @@ fn is_authorized(principal: &AuthPrincipal, method: &Method, path: &str) -> bool
         return principal.verified_email.is_some()
             && (*method == Method::GET || *method == Method::POST);
     }
+    if path == "/owner-properties/address-validation" {
+        return principal.verified_email.is_some() && *method == Method::POST;
+    }
     if path == "/provider-invitations/opt-out" {
         return principal.verified_email.is_some() && *method == Method::POST;
     }
@@ -737,6 +740,9 @@ fn is_authorized(principal: &AuthPrincipal, method: &Method, path: &str) -> bool
         let owner_property_suffix = path.trim_start_matches("/owner-properties/");
         let segment_count = owner_property_suffix.split('/').count();
         let supported = (segment_count == 1 && *method == Method::GET)
+            || (segment_count == 2
+                && owner_property_suffix.ends_with("/aerial-reference")
+                && *method == Method::GET)
             || (segment_count == 2
                 && owner_property_suffix.ends_with("/task-requests")
                 && (*method == Method::GET || *method == Method::POST))
@@ -2154,6 +2160,8 @@ mod tests {
             (Method::PUT, "/owner-workspace"),
             (Method::GET, "/owner-properties"),
             (Method::POST, "/owner-properties"),
+            (Method::POST, "/owner-properties/address-validation"),
+            (Method::GET, "/owner-properties/property-1/aerial-reference"),
             (Method::GET, "/owner-properties/property-1"),
             (Method::GET, "/owner-properties/property-1/yard-brief"),
             (Method::PUT, "/owner-properties/property-1/yard-brief"),
@@ -2332,6 +2340,16 @@ mod tests {
             &unverified,
             &Method::GET,
             "/owner-workspace"
+        ));
+        assert!(!is_authorized(
+            &unverified,
+            &Method::POST,
+            "/owner-properties/address-validation"
+        ));
+        assert!(!is_authorized(
+            &unverified,
+            &Method::GET,
+            "/owner-properties/property-1/aerial-reference"
         ));
         assert!(!is_authorized(
             &unverified,

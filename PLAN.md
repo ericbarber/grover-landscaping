@@ -6,6 +6,18 @@ This file tracks what has been delivered, what is actively being built, what is 
 
 The approved product direction is documented in [Owner-first rollout](project-planning/OWNER_FIRST_ROLLOUT.md). Start with the existing private owner register and independent yard value; expand known-provider connections after participant and external assurance, then crew and company operations. A separate agentic operations vertical remains design-only until tenant-scoped tools and human approval are validated. No product behavior or release-gate status changes in this planning slice.
 
+OF-01 inspection identified owner setup language that implied a provider was required and a connection-step notice that could incorrectly imply no provider relationship existed. The first OF-04 candidate adds a clear finish-for-now action for a saved brief, describes provider connection as optional, and updates the owner acquisition browser regression. The full browser/build gate remains pending; this does not close OF-04 or any pilot gate.
+
+The next OF-04 candidate separates optional photograph-list failures from successful yard brief persistence and recovery, preserves the saved brief and exposes a photo-only retry without replaying the brief save. The browser regression exercises temporary photo-list unavailability after save and while returning to an existing brief. Five extracted-handler checks pass for save/retry, returning-owner recovery, and stale photo response isolation; full browser/build verification remains pending.
+
+## Yard owner QA and isolated staging
+
+A draft owner-first PR and [staging/QA runbook](docs/yard-owner-staging-qa.md) establish a separate loopback-only synthetic review stack. CI runs an exact candidate-image staging smoke using an isolated PostgreSQL database and saves synthetic owner browser screenshots. The first PR run passed frontend type checking and tests but exceeded the total distribution budget by 629 bytes. Shared owner-screen class literals are consolidated without changing styling or the budget. This is configuration and test coverage pending CI evidence, not a provisioned hosted staging environment or production approval.
+
+## Property Intelligence — initial owner dashboard
+
+See [Property Intelligence](docs/property-intelligence.md). Initial candidate adds owner-confirmed property card status, opt-in US Google address validation and on-demand aerial map reference with separate disabled-by-default runtime keys. Existing owner privacy and confirmation remain authoritative; no real provider calls or image storage are enabled. Initial PR #40 CI passed 722 frontend tests but failed formatting and distribution budget; the follow-up corrects formatting and consolidates identical UI class strings without raising the budget. The isolated staging real-UI gate registers three synthetic properties and checks owner isolation with external providers disabled. CI and live provider assurance remain pending.
+
 ## December 29 website integration
 
 The combined site keeps the December 3 design baseline and the current

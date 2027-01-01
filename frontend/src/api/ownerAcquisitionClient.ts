@@ -800,6 +800,36 @@ export async function fetchOwnerProperties(): Promise<OwnerProperty[]> {
   return ((await response.json()) as ApiOwnerProperty[]).map(mapProperty);
 }
 
+export type AddressValidationResult = {
+  status: 'matched' | 'review' | 'unavailable';
+  suggested_address?: string | null;
+};
+
+export async function validateOwnerAddress(input: CreateOwnerPropertyInput): Promise<AddressValidationResult> {
+  const response = await ownerRequest('/owner-properties/address-validation', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify({
+      address_line_1: input.addressLine1,
+      address_line_2: input.addressLine2 || '',
+      city: input.city,
+      region: input.region,
+      postal_code: input.postalCode,
+    }),
+  });
+  return response.json() as Promise<AddressValidationResult>;
+}
+
+export async function fetchOwnerAerialReference(propertyId: string): Promise<string | null> {
+  const response = await ownerRequest(`/owner-properties/${encodeURIComponent(propertyId)}/aerial-reference`, { cache: 'no-store' });
+  const result = await response.json() as { status?: string; embed_url?: string };
+  if (result.status !== 'available' || !result.embed_url) return null;
+  const url = new URL(result.embed_url);
+  return url.origin === 'https://www.google.com' && url.pathname === '/maps/embed/v1/place' &&
+    url.searchParams.get('maptype') === 'satellite' ? url.href : null;
+}
+
 export async function createOwnerProperty(
   input: CreateOwnerPropertyInput,
 ): Promise<OwnerProperty> {
