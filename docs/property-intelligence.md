@@ -11,14 +11,13 @@ remain mandatory for registration; a match is not evidence of ownership.
 ## Integration configuration (disabled by default)
 
 - `GOOGLE_ADDRESS_VALIDATION_API_KEY`: server-only key restricted to Address
-  Validation API, with restrictive quota and billing alerts. Do not enable
-  without developer/account approval and an abuse-control review (including
-  per-user throttling behind the authenticated endpoint).
+  Validation API, with restrictive quota and billing alerts. The authenticated endpoint has a staging-only per-process ceiling of five checks per owner and thirty checks total per minute. Distributed rate limiting, provider quotas and approval remain required before hosted production use.
 - `GOOGLE_MAPS_EMBED_API_KEY`: separate key restricted to Maps Embed API and the
   approved website origins. The browser receives this public website-restricted
   key only in the consent-triggered embed URL; it is not a server secret.
 - Configure keys only in the staging runtime's secret/environment configuration.
   No credentials, paid API calls or third-party deployment are included here.
+- Set `PROPERTY_INTELLIGENCE_LIVE_ENABLED=1` only for an approved live-provider run; absent or `0` refuses both keys even when supplied.
 
 The Google endpoints return unavailable if not configured or if requests fail.
 The optional address check sends only address components to Google over HTTPS.
@@ -53,3 +52,27 @@ against the exact live experience before enabling for customers.
 - [Google Address Validation policies](https://developers.google.com/maps/documentation/address-validation/policies)
 - [Google validation verdicts](https://developers.google.com/maps/documentation/address-validation/understand-response)
 - [Google Maps Embed API](https://developers.google.com/maps/documentation/embed/embedding-map)
+
+## Synthetic staging UI gate
+
+CI uses a fresh dedicated PostgreSQL volume, the exact candidate production
+image, local owner identities, and explicitly clears both Google keys and the
+live flag. It executes `frontend/scripts/property-intelligence-staging.mjs`
+through Chromium. Three fictitious private records are registered using the real
+forms; the test verifies confirmed status, saved data after reload, alternate
+owner denial (including map reference), unavailable-provider fallback, and
+captures mobile/desktop screenshots. No synthetic addresses are sent to Google.
+The disposable CI volume is removed on exit. This is not a live imagery test.
+
+To run on a Docker-capable local host, use a new isolated volume and keep both
+keys unset and the live flag at 0. From the repository root, after staging
+readiness and frontend dependency/browser installation:
+
+```bash
+GROVER_SYNTHETIC_STAGING_QA=1 node frontend/scripts/property-intelligence-staging.mjs
+```
+
+The test refuses non-empty staging databases. Never run it on an existing
+owner pilot, real-user environment, or with live-provider settings. For the
+separate live review, use an explicitly approved real reference property
+rather than fabricated address-validation inputs.

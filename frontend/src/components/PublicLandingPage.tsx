@@ -15,6 +15,17 @@ import { ProductBrand } from './ProductBrand';
 import { providerEntryHref } from '../domain/providerEntryRoute';
 import { APP_DISPLAY_NAME, appPageTitle } from '../appIdentity';
 
+// Reuse identical class strings to keep the distribution budget stable.
+const primaryRectCtaClass = 'inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-300 px-5 py-3 text-sm font-extrabold text-forest shadow-yardfolio-sm transition hover:border-emerald-200 hover:bg-emerald-200';
+const primaryPillCtaClass = 'inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-400 px-7 py-3 font-black text-emerald-950 transition hover:bg-emerald-300';
+const navigationTextClass = 'min-h-11 content-center underline-offset-4 transition hover:text-emerald-800 hover:underline';
+const outlinePillCtaClass = 'inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-7 py-3 font-black text-white transition hover:bg-white/10';
+const sectionCtaClass = 'mt-7 inline-flex min-h-12 items-center rounded-full bg-emerald-400 px-5 py-3 font-black text-emerald-950 transition hover:bg-emerald-300';
+const heroEyebrowClass = 'text-xs font-black uppercase tracking-[0.18em] text-emerald-300';
+const sectionHeadingClass = 'text-xs font-black uppercase tracking-[0.2em] text-emerald-700';
+const secondaryCopyClass = 'text-xs font-black uppercase tracking-[0.2em] text-emerald-300';
+const featureCardClass = 'yardfolio-display mt-4 text-4xl leading-tight sm:text-5xl';
+
 const marketingPersonas: Array<{
   id: MarketingPersonaId;
   label: string;
@@ -391,9 +402,9 @@ export function PublicLandingPage({
             <ProductBrand />
           </a>
           <div className="hidden items-center gap-7 text-sm font-bold text-slate-600 md:flex">
-            <a className="min-h-11 content-center underline-offset-4 transition hover:text-emerald-800 hover:underline" href="#tour">How it works</a>
-            <a className="min-h-11 content-center underline-offset-4 transition hover:text-emerald-800 hover:underline" href="#who-its-for">Who it helps</a>
-            <a className="min-h-11 content-center underline-offset-4 transition hover:text-emerald-800 hover:underline" href="#proof">Why {APP_DISPLAY_NAME}</a>
+            <a className={navigationTextClass} href="#tour">How it works</a>
+            <a className={navigationTextClass} href="#who-its-for">Who it helps</a>
+            <a className={navigationTextClass} href="#proof">Why {APP_DISPLAY_NAME}</a>
           </div>
           <a className="yardfolio-button-primary px-4 sm:px-5" href="/app">
             Sign in
@@ -422,15 +433,15 @@ export function PublicLandingPage({
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap" aria-label="Hero next steps">
               {entryPersona.id === 'owner' ? (
-                <a className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-300 px-5 py-3 text-sm font-extrabold text-forest shadow-yardfolio-sm transition hover:border-emerald-200 hover:bg-emerald-200" href={OWNER_ACQUISITION_PATH} onClick={() => trackMarketingEvent('cta_clicked', 'yard_owner', 'hero_yard_signup')}>
+                <a className={primaryRectCtaClass} href={OWNER_ACQUISITION_PATH} onClick={() => trackMarketingEvent('cta_clicked', 'yard_owner', 'hero_yard_signup')}>
                   Create my private yard <span className="ml-2" aria-hidden="true">→</span>
                 </a>
               ) : entryPersona.id === 'company' ? (
-                <a className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-300 px-5 py-3 text-sm font-extrabold text-forest shadow-yardfolio-sm transition hover:border-emerald-200 hover:bg-emerald-200" href={providerEntryPath} onClick={() => trackMarketingEvent('cta_clicked', 'landscaping_company', 'hero_company_signup')}>
+                <a className={primaryRectCtaClass} href={providerEntryPath} onClick={() => trackMarketingEvent('cta_clicked', 'landscaping_company', 'hero_company_signup')}>
                   Start company setup <span className="ml-2" aria-hidden="true">→</span>
                 </a>
               ) : (
-                <button className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-300 px-5 py-3 text-sm font-extrabold text-forest shadow-yardfolio-sm transition hover:border-emerald-200 hover:bg-emerald-200" onClick={() => openLeadDialog(entryMarketingPersona, 'hero_conversation')} type="button">
+                <button className={primaryRectCtaClass} onClick={() => openLeadDialog(entryMarketingPersona, 'hero_conversation')} type="button">
                   {entryCallToAction.label} <span className="ml-2" aria-hidden="true">→</span>
                 </button>
               )}
@@ -448,8 +459,8 @@ export function PublicLandingPage({
       <section className="bg-paper px-4 py-16 sm:px-6 sm:py-20 lg:px-8" id="who-its-for">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-4xl">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">Property care starts with the owner</p>
-            <h2 className="yardfolio-display mt-4 text-4xl leading-tight sm:text-5xl">Built first for yard owners, connected to everyone who helps.</h2>
+            <p className={sectionHeadingClass}>Property care starts with the owner</p>
+            <h2 className={featureCardClass}>Built first for yard owners, connected to everyone who helps.</h2>
             <p className="mt-4 text-lg leading-8 text-slate-600">Yard owners are our first priority. Their view keeps decisions, visits, proof, and next steps simple; property managers and service teams receive focused views around that same care story.</p>
           </div>
           <div aria-label="Choose your perspective" aria-orientation="horizontal" className="mt-8 grid gap-4 lg:grid-cols-2" role="tablist">
@@ -497,12 +508,12 @@ export function PublicLandingPage({
           <p aria-live="polite" className="sr-only">Showing {APP_DISPLAY_NAME} for {activePersona.label}</p>
           <article aria-labelledby={`persona-review-tab-${activePersona.id}`} className="mt-8 grid overflow-hidden rounded-[2rem] bg-slate-950 text-white shadow-xl lg:grid-cols-[0.9fr_1.1fr]" data-testid="persona-review-panel" id="persona-review-panel" role="tabpanel">
             <div className="p-7 sm:p-10">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">{activePersona.perspective.eyebrow}</p>
+              <p className={heroEyebrowClass}>{activePersona.perspective.eyebrow}</p>
               <h3 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight">{activePersona.perspective.title}</h3>
               <p className="mt-4 text-base leading-7 text-slate-300">{activePersona.perspective.description}</p>
               {activePersona.id === 'company' ? (
                 <a
-                  className="mt-7 inline-flex min-h-12 items-center rounded-full bg-emerald-400 px-5 py-3 font-black text-emerald-950 transition hover:bg-emerald-300"
+                  className={sectionCtaClass}
                   href={providerEntryPath}
                   onClick={() => trackMarketingEvent('cta_clicked', 'landscaping_company', 'persona_company_signup')}
                 >
@@ -510,7 +521,7 @@ export function PublicLandingPage({
                 </a>
               ) : activePersona.id === 'owner' ? (
                 <a
-                  className="mt-7 inline-flex min-h-12 items-center rounded-full bg-emerald-400 px-5 py-3 font-black text-emerald-950 transition hover:bg-emerald-300"
+                  className={sectionCtaClass}
                   href={OWNER_ACQUISITION_PATH}
                   onClick={() => trackMarketingEvent('cta_clicked', 'yard_owner', 'persona_private_setup')}
                 >
@@ -529,7 +540,7 @@ export function PublicLandingPage({
             <div className="bg-gradient-to-br from-emerald-950 via-emerald-950 to-slate-950 p-5 sm:p-7">
               <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-5">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">What improves</p>
+                  <p className={heroEyebrowClass}>What improves</p>
                   <p className="mt-2 text-xl font-black">One connected view. Three meaningful outcomes.</p>
                 </div>
                 <span aria-hidden="true" className="hidden text-3xl text-emerald-400 sm:block">↗</span>
@@ -565,8 +576,8 @@ export function PublicLandingPage({
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">{activePersona.proof.eyebrow}</p>
-              <h2 className="yardfolio-display mt-4 text-4xl leading-tight sm:text-5xl">
+              <p className={sectionHeadingClass}>{activePersona.proof.eyebrow}</p>
+              <h2 className={featureCardClass}>
                 {activePersona.proof.title}
               </h2>
             </div>
@@ -633,7 +644,7 @@ export function PublicLandingPage({
       <section className="px-4 py-20 sm:px-6 lg:px-8" id="product">
         <div className="mx-auto grid max-w-7xl gap-10 rounded-[2rem] bg-emerald-900 p-7 text-white sm:p-10 lg:grid-cols-2 lg:items-center lg:p-14">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-300">{activePersona.product.eyebrow}</p>
+            <p className={secondaryCopyClass}>{activePersona.product.eyebrow}</p>
             <h2 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{activePersona.product.title}</h2>
             <p className="mt-5 max-w-xl text-lg leading-8 text-emerald-50/80">
               {activePersona.product.description}
@@ -652,29 +663,29 @@ export function PublicLandingPage({
 
       <section className="bg-slate-950 px-4 py-20 text-center text-white sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-300">{activePersona.invitation.eyebrow}</p>
+          <p className={secondaryCopyClass}>{activePersona.invitation.eyebrow}</p>
           <h2 className="mt-5 font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">{activePersona.invitation.title}</h2>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-slate-300">{activePersona.invitation.description}</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             {activePersona.id === 'company' ? (
-              <a className="inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-400 px-7 py-3 font-black text-emerald-950 transition hover:bg-emerald-300" href={providerEntryPath} onClick={() => trackMarketingEvent('cta_clicked', 'landscaping_company', 'final_company_signup')}>
+              <a className={primaryPillCtaClass} href={providerEntryPath} onClick={() => trackMarketingEvent('cta_clicked', 'landscaping_company', 'final_company_signup')}>
                 Start company setup <span className="ml-2" aria-hidden="true">→</span>
               </a>
             ) : activePersona.id === 'owner' ? (
-              <a className="inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-400 px-7 py-3 font-black text-emerald-950 transition hover:bg-emerald-300" href={OWNER_ACQUISITION_PATH} onClick={() => trackMarketingEvent('cta_clicked', 'yard_owner', 'final_yard_signup')}>
+              <a className={primaryPillCtaClass} href={OWNER_ACQUISITION_PATH} onClick={() => trackMarketingEvent('cta_clicked', 'yard_owner', 'final_yard_signup')}>
                 Create my private yard <span className="ml-2" aria-hidden="true">→</span>
               </a>
             ) : (
-              <button className="inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-400 px-7 py-3 font-black text-emerald-950 transition hover:bg-emerald-300" onClick={() => openLeadDialog(activeMarketingPersona, 'final_cta')} type="button">
+              <button className={primaryPillCtaClass} onClick={() => openLeadDialog(activeMarketingPersona, 'final_cta')} type="button">
                 {activeCallToAction.label} <span className="ml-2" aria-hidden="true">→</span>
               </button>
             )}
             {activePersona.id === 'company' ? (
-              <button className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-7 py-3 font-black text-white transition hover:bg-white/10" onClick={() => openLeadDialog('landscaping_company', 'final_walkthrough')} type="button">
+              <button className={outlinePillCtaClass} onClick={() => openLeadDialog('landscaping_company', 'final_walkthrough')} type="button">
                 Request a walkthrough
               </button>
             ) : null}
-            <a className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-7 py-3 font-black text-white transition hover:bg-white/10" href="/app">
+            <a className={outlinePillCtaClass} href="/app">
               Existing user sign in
             </a>
           </div>

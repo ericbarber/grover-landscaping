@@ -163,6 +163,15 @@ import type { PortfolioPropertyLink, PropertyPortfolio } from './domain/property
 import { projectBidTotalCents, type ProjectBid } from './domain/stopProgress';
 import { useManagerLocalActivity } from './workspaces/features/management/useManagerLocalActivity';
 
+// Reuse identical class strings to keep the distribution budget stable.
+const workspaceLabelClass = 'text-xs font-medium uppercase tracking-wide text-slate-500';
+const workspaceLinkClass = 'block rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 hover:border-emerald-300';
+const desktopHeadingRowClass = 'flex flex-col gap-3 md:flex-row md:items-start md:justify-between';
+const responsiveHeadingRowClass = 'flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between';
+const workspaceCardClass = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
+const workspaceBadgeClass = 'ml-2 text-xs uppercase tracking-wide text-emerald-700';
+const workspaceActionClass = 'ml-2 text-xs uppercase tracking-wide text-slate-500';
+
 const managementCompanyPreview: CompanyProfile = {
   id: 'company_demo_property_manager',
   displayName: 'Demo Property Management Co.',
@@ -348,8 +357,8 @@ function ManagementCompanyPreviewPanel({
   const supportsMultipleCrews = companySupportsMultipleCrews(company, visibleCrews);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <section className={workspaceCardClass}>
+      <div className={desktopHeadingRowClass}>
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Management company preview</p>
           <h2 className="mt-1 text-2xl font-bold text-slate-950">{company.displayName}</h2>
@@ -369,22 +378,22 @@ function ManagementCompanyPreviewPanel({
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-2xl font-bold text-slate-950">{enabledCrewCount}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Enabled crews</p>
+          <p className={workspaceLabelClass}>Enabled crews</p>
         </div>
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-2xl font-bold text-slate-950">{enabledCapacityHours}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Capacity hours</p>
+          <p className={workspaceLabelClass}>Capacity hours</p>
         </div>
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-2xl font-bold text-slate-950">{supportsMultipleCrews ? 'Yes' : 'No'}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Multi-crew</p>
+          <p className={workspaceLabelClass}>Multi-crew</p>
         </div>
       </div>
 
       <div className="mt-5 space-y-3">
         {visibleCrews.map((crew) => (
           <article key={crew.id} className="rounded-xl border border-slate-200 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className={responsiveHeadingRowClass}>
               <div>
                 <h3 className="font-semibold text-slate-950">{crew.displayName}</h3>
                 <p className="text-sm text-slate-600">{crew.serviceArea}</p>
@@ -443,8 +452,8 @@ function CustomerPortalPreviewPanel({
   const needsOnboardingAttention = customerNeedsOnboardingAttention(customer);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <section className={workspaceCardClass}>
+      <div className={desktopHeadingRowClass}>
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Customer portal preview</p>
           <h2 className="mt-1 text-2xl font-bold text-slate-950">{customer.displayName}</h2>
@@ -464,17 +473,17 @@ function CustomerPortalPreviewPanel({
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-2xl font-bold text-slate-950">{propertyCount}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Properties</p>
+          <p className={workspaceLabelClass}>Properties</p>
         </div>
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-2xl font-bold text-slate-950">{isLoadingReportHistory ? '...' : reportsReadyCount}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          <p className={workspaceLabelClass}>
             {usesLocalReportSummary ? 'Reports ready' : 'Delivered reports'}
           </p>
         </div>
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-2xl font-bold text-slate-950">{isLoadingProjectBids ? '...' : bidsToReviewCount}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          <p className={workspaceLabelClass}>
             {usesLocalBidSummary ? 'Bids to review' : 'Bid history'}
           </p>
         </div>
@@ -537,7 +546,7 @@ function CustomerPortalPreviewPanel({
               >
                 ← All properties
               </button>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className={responsiveHeadingRowClass}>
                 <div>
                   <h3 className="font-semibold text-slate-950">{property.displayName}</h3>
                   <p className="text-sm text-slate-600">{property.address}</p>
@@ -563,11 +572,11 @@ function CustomerPortalPreviewPanel({
                   {mobilePropertyReports.map((report) => (
                     <a
                       key={report.reportId}
-                      className="block rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 hover:border-emerald-300"
+                      className={workspaceLinkClass}
                       href={report.shareUrl}
                     >
                       <span className="font-semibold">{report.customerName}</span>
-                      <span className="ml-2 text-xs uppercase tracking-wide text-emerald-700">
+                      <span className={workspaceBadgeClass}>
                         Delivered {report.deliveredAt}
                       </span>
                     </a>
@@ -590,11 +599,11 @@ function CustomerPortalPreviewPanel({
                     ).map((report) => (
                       <a
                         key={report.reportId}
-                        className="block rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 hover:border-emerald-300"
+                        className={workspaceLinkClass}
                         href={report.shareUrl}
                       >
                         <span className="font-semibold">{report.customerName}</span>
-                        <span className="ml-2 text-xs uppercase tracking-wide text-emerald-700">
+                        <span className={workspaceBadgeClass}>
                           Delivered {report.deliveredAt}
                         </span>
                       </a>
@@ -607,7 +616,7 @@ function CustomerPortalPreviewPanel({
                   {propertyWork.map((workSummary) => (
                     <div key={workSummary.id} className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
                       <span className="font-semibold text-slate-800">{workSummary.title}</span>
-                      <span className="ml-2 text-xs uppercase tracking-wide text-slate-500">
+                      <span className={workspaceActionClass}>
                         {workStatusLabel(workSummary.status)}
                       </span>
                     </div>
@@ -626,7 +635,7 @@ function CustomerPortalPreviewPanel({
             const content = (
               <>
                 <span className="font-semibold">{projectBidStatusLabel(bid.status)}</span>
-                <span className="ml-2 text-xs uppercase tracking-wide text-slate-500">
+                <span className={workspaceActionClass}>
                   {bidTotal} - {bid.lineItems.length} line {bid.lineItems.length === 1 ? 'item' : 'items'}
                 </span>
               </>

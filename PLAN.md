@@ -16,7 +16,7 @@ A draft owner-first PR and [staging/QA runbook](docs/yard-owner-staging-qa.md) e
 
 ## Property Intelligence — initial owner dashboard
 
-See [Property Intelligence](docs/property-intelligence.md). Initial candidate adds owner-confirmed property card status, opt-in US Google address validation and on-demand aerial map reference with separate disabled-by-default runtime keys. Existing owner privacy and confirmation remain authoritative; no real provider calls or image storage are enabled. CI and live provider assurance remain pending.
+See [Property Intelligence](docs/property-intelligence.md). Initial candidate adds owner-confirmed property card status, opt-in US Google address validation and on-demand aerial map reference with separate disabled-by-default runtime keys. Existing owner privacy and confirmation remain authoritative; no real provider calls or image storage are enabled. Initial PR #40 CI passed 722 frontend tests but failed formatting and distribution budget; the follow-up corrects formatting and consolidates identical UI class strings without raising the budget. The isolated staging real-UI gate registers three synthetic properties and checks owner isolation with external providers disabled. CI and live provider assurance remain pending.
 
 ## December 29 website integration
 

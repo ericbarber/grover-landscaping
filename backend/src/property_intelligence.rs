@@ -8,7 +8,11 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, OnceLock},
+    time::{Duration, Instant},
+};
 
 #[derive(Deserialize)]
 pub(super) struct AddressInput {
@@ -35,12 +39,7 @@ impl AddressInput {
 }
 
 fn reply(status: StatusCode, body: Value) -> Response {
-    (
-        status,
-        [(CACHE_CONTROL, "private, no-store")],
-        Json(body),
-    )
-        .into_response()
+    (status, [(CACHE_CONTROL, "private, no-store")], Json(body)).into_response()
 }
 
 fn unavailable() -> Response {
@@ -48,9 +47,50 @@ fn unavailable() -> Response {
 }
 
 fn provider_key(name: &str) -> Option<String> {
+    if !matches!(
+        std::env::var("PROPERTY_INTELLIGENCE_LIVE_ENABLED").as_deref(),
+        Ok("1")
+    ) {
+        return None;
+    }
     std::env::var(name)
         .ok()
         .filter(|value| !value.trim().is_empty())
+}
+
+// The per-process ceiling protects staging against repeated requests. Hosted
+// deployments also require provider quotas and distributed rate controls.
+const REQUEST_WINDOW: Duration = Duration::from_secs(60);
+const PER_OWNER_LIMIT: u32 = 5;
+const PROCESS_LIMIT: u32 = 30;
+
+#[derive(Default)]
+struct AddressCheckLimit {
+    requests: HashMap<String, (Instant, u32)>,
+}
+
+impl AddressCheckLimit {
+    fn allow(&mut self, owner: &str, now: Instant) -> bool {
+        self.requests
+            .retain(|_, (start, _)| now.duration_since(*start) < REQUEST_WINDOW);
+        if self.requests.values().map(|(_, count)| count).sum::<u32>() >= PROCESS_LIMIT {
+            return false;
+        }
+        let (_, count) = self.requests.entry(owner.to_owned()).or_insert((now, 0));
+        if *count >= PER_OWNER_LIMIT {
+            return false;
+        }
+        *count += 1;
+        true
+    }
+}
+
+fn allow_address_check(owner: &str) -> bool {
+    static LIMIT: OnceLock<Mutex<AddressCheckLimit>> = OnceLock::new();
+    LIMIT
+        .get_or_init(|| Mutex::new(AddressCheckLimit::default()))
+        .lock()
+        .is_ok_and(|mut limit| limit.allow(owner, Instant::now()))
 }
 
 fn validation_result(value: &Value) -> Value {
@@ -102,6 +142,12 @@ pub(super) async fn validate_address(
     let Some(key) = provider_key("GOOGLE_ADDRESS_VALIDATION_API_KEY") else {
         return unavailable();
     };
+    if !allow_address_check(&principal.subject) {
+        return reply(
+            StatusCode::TOO_MANY_REQUESTS,
+            json!({"error": "address_check_rate_limited"}),
+        );
+    }
     let mut lines = vec![input.address_line_1.trim()];
     if !input.address_line_2.trim().is_empty() {
         lines.push(input.address_line_2.trim());
@@ -202,6 +248,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn address_checks_are_bounded_and_reset_after_window() {
+        let mut limit = AddressCheckLimit::default();
+        let now = Instant::now();
+        for _ in 0..PER_OWNER_LIMIT {
+            assert!(limit.allow("owner-a", now));
+        }
+        assert!(!limit.allow("owner-a", now));
+        for index in 0..(PROCESS_LIMIT - PER_OWNER_LIMIT) {
+            assert!(limit.allow(&format!("other-{index}"), now));
+        }
+        assert!(!limit.allow("new-owner", now));
+        assert!(limit.allow("owner-a", now + REQUEST_WINDOW));
+    }
+
+    #[test]
     fn incomplete_or_ambiguous_response_requires_review() {
         assert_eq!(validation_result(&json!({}))["status"], "review");
         let value = json!({"result": {"verdict": {
@@ -231,6 +292,8 @@ mod tests {
         assert!(url
             .query_pairs()
             .any(|(k, v)| k == "q" && v == "12 A&B Street"));
-        assert!(url.query_pairs().any(|(k, v)| k == "maptype" && v == "satellite"));
+        assert!(url
+            .query_pairs()
+            .any(|(k, v)| k == "maptype" && v == "satellite"));
     }
 }

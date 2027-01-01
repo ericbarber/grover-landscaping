@@ -23,6 +23,15 @@ import { ManagerTodayQueue, type ManagerTodayQueueState } from './ManagerTodayQu
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { WorkspaceStatusBadge, WorkspaceStatusNotice } from './WorkspaceStatus';
 
+// Reuse identical class strings to keep the distribution budget stable.
+const setupCardClass = 'group flex min-h-24 w-full items-center justify-between gap-4 rounded-2xl bg-emerald-800 p-4 text-left text-white shadow-lg shadow-emerald-950/15 lg:col-span-4';
+const setupArrowClass = 'grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 text-2xl transition-transform group-hover:translate-x-1';
+const workspaceShortcutClass = 'min-h-24 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left';
+const homeLabelClass = 'text-xs font-bold uppercase tracking-[0.16em] text-emerald-200';
+const homeHeadingClass = 'mt-1 line-clamp-2 block text-xs leading-4 text-slate-500';
+const homeDetailClass = 'mt-1 block text-xs leading-5 text-emerald-100';
+const homeSummaryClass = 'mt-2 block text-sm font-black text-slate-900';
+
 export function WorkspaceHomePanel({
   assignedJobCount,
   completedJobCount,
@@ -157,43 +166,43 @@ export function WorkspaceHomePanel({
 
       {ownerSetupRecommended ? (
         <a
-          className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-2xl bg-emerald-800 p-4 text-left text-white shadow-lg shadow-emerald-950/15 lg:col-span-4"
+          className={setupCardClass}
           href={OWNER_CARE_SETUP_RESUME_PATH}
         >
           <span>
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">
+            <span className={homeLabelClass}>
               Recommended next
             </span>
             <span className="mt-1 block text-xl font-black">Continue care setup</span>
-            <span className="mt-1 block text-xs leading-5 text-emerald-100">
+            <span className={homeDetailClass}>
               Review your property, provider connection, and any proposal waiting for you.
             </span>
           </span>
           <span
             aria-hidden="true"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 text-2xl transition-transform group-hover:translate-x-1"
+            className={setupArrowClass}
           >
             <WorkspaceIcon className="size-6" name="forward" />
           </span>
         </a>
       ) : primaryAction ? (
         <button
-          className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-2xl bg-emerald-800 p-4 text-left text-white shadow-lg shadow-emerald-950/15 lg:col-span-4"
+          className={setupCardClass}
           onClick={() => onOpen(primaryAction.view)}
           type="button"
         >
           <span>
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">
+            <span className={homeLabelClass}>
               Recommended next
             </span>
             <span className="mt-1 block text-xl font-black">{primaryAction.label}</span>
-            <span className="mt-1 block text-xs leading-5 text-emerald-100">
+            <span className={homeDetailClass}>
               {actionDescription}
             </span>
           </span>
           <span
             aria-hidden="true"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 text-2xl transition-transform group-hover:translate-x-1"
+            className={setupArrowClass}
           >
             <WorkspaceIcon className="size-6" name="forward" />
           </span>
@@ -279,28 +288,28 @@ export function WorkspaceHomePanel({
           <div className="mt-3 grid grid-cols-2 gap-2">
             {secondaryWorkspaceActions.map((action) => (
               <button
-                className="min-h-24 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left"
+                className={workspaceShortcutClass}
                 key={action.view}
                 onClick={() => onOpen(action.view)}
                 type="button"
               >
                 <WorkspaceIcon className="size-5 text-emerald-800" name={action.icon} />
-                <span className="mt-2 block text-sm font-black text-slate-900">{action.label}</span>
-                <span className="mt-1 line-clamp-2 block text-xs leading-4 text-slate-500">
+                <span className={homeSummaryClass}>{action.label}</span>
+                <span className={homeHeadingClass}>
                   {action.description}
                 </span>
               </button>
             ))}
             {!ownerSetupRecommended ? (
               <a
-                className="min-h-24 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left"
+                className={workspaceShortcutClass}
                 href={OWNER_ACQUISITION_PATH}
               >
                 <WorkspaceIcon className="size-5 text-emerald-800" name="forward" />
-                <span className="mt-2 block text-sm font-black text-slate-900">
+                <span className={homeSummaryClass}>
                   Set up or connect care
                 </span>
-                <span className="mt-1 line-clamp-2 block text-xs leading-4 text-slate-500">
+                <span className={homeHeadingClass}>
                   Add a property, prepare its care brief, or continue a provider connection.
                 </span>
               </a>
